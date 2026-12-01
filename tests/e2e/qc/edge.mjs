@@ -13,7 +13,29 @@ const clean = (c) => c.ev(`(() => { const g = GlobalState, bad = [];
   if (!document.querySelector('.intro:not(.started):not(.gone) .title-btn')) bad.push('intro hidden');
   return bad; })()`);
 
-if (mode === 'curator') {
+if (mode === 'wonwoori') {
+  // 12/01 원우리 곡: ⑥ 두 답의 원 위 평균 방향 파일로 바뀌고, 감상에서 그 파일이 울리고, 다음 관람객은 정면
+  const c = await launch(process.argv[2], {});
+  await c.until("!!(wonwoori && wonwoori.base)", 30000);
+  note(Math.abs(await c.ev('sampleSources.wonwoori.duration()') - 187.437) < 0.05, '정면(az000) 미리 받음, 187.4초');
+  note(await c.ev("[wonwooriAzFromCenter({trials:[{ok:true,angle:30},{ok:true,angle:50}]}), wonwooriAzFromCenter({trials:[{ok:true,angle:170},{ok:true,angle:-170}]}), wonwooriAzFromCenter({trials:[{ok:true,angle:90},{ok:true,angle:-90}]}), wonwooriAzFromCenter({trials:[{ok:true,angle:-44},{ok:true,angle:-36}]}), wonwooriAzFromCenter(null)].join(',')") === '40,180,270,320,0', '방향 계산: 30·50→40, 170·−170→180(뒤), 90·−90→마지막 답 270, −44·−36→320, 없음→0');
+  let want = null;
+  try { await visitor(c, {
+    PART2_EAR: async () => {
+      want = await c.ev('wonwooriAzFromCenter(GlobalState.psychoProfile.raw.center)');
+      await c.until(`wonwoori.az === ${want} && !wonwoori.pending`, 30000);
+      note(true, `⑥ 답 ${JSON.stringify(await c.ev('GlobalState.psychoProfile.raw.center.trials.map(t => t.angle)'))} → az${String(want).padStart(3, '0')} 파일로 바뀜`);
+    },
+    MUSIC: async () => {
+      await c.tap((await c.targets()).tracks[0]); await sleep(1500);
+      note(await c.ev(`activeSourceKey === 'wonwoori' && sampleSources.wonwoori.isPlaying() && wonwoori.az === ${want}`), '감상 원우리 칸에서 그 방향 파일이 울림');
+      await c.ev('GlobalState.tour.quietAt = millis() + 60000');
+      throw new Stop();
+    } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
+  await c.ev('restartFlow()'); await sleep(800);
+  note(await c.ev('wonwoori.az === 0 && sampleSources.wonwoori === wonwoori.base'), '다음 관람객은 정면으로 돌아옴');
+  console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+} else if (mode === 'curator') {
   // 12/01 큐레이터 체험 피드백: 첫 화면 어디를 눌러도 시작, ②③ 달팽이 위·대각선 쓸기, 작동 표시, ④ 달팽이 몸 톡, ⑧ 두 칸, 안내 음량 노브 없음
   for (const touch of [false, true]) {
     const c = await launch(process.argv[2], { touch }); const tag = touch ? '터치' : '마우스';

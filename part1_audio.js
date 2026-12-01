@@ -155,6 +155,7 @@ function loadSample(key, audio) {
   loadSound(audio, (s) => {
     sampleSources[key] = s;
     if (window.GlobalState.isAudioInitialized) connectSample(key);
+    if (key === 'wonwoori' && typeof onWonwooriBaseLoaded === 'function') onWonwooriBaseLoaded(s);
   }, () => setTimeout(() => loadSample(key, audio), SAMPLE_RETRY_MS));
 }
 
@@ -461,6 +462,7 @@ function restartFlow() {
     setActiveSource(null, 1);
     applyEQ();
   }
+  if (typeof setWonwooriDirection === 'function') setWonwooriDirection(0); // 다음 관람객은 원우리 곡 정면부터 (소리를 끈 뒤에)
   gs.currentStage = 'INIT';
   applyVoiceGain();
 }

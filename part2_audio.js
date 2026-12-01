@@ -726,6 +726,7 @@ function storePart2Result(stage, r) {
     psy.centerDeg = r.valid ? r.deg : null;
     psy.hueDeg = r.valid ? snailHueDeg(r.deg) : null; // 달팽이 색 (0~360). 타워도 이 값으로 같은 색을 냄
     psy.centerImage = !r.valid ? null : Math.abs(r.deg) <= CENTER_SIDE_DEG ? 'C' : r.deg > 0 ? 'R' : 'L';
+    if (typeof setWonwooriDirection === 'function') setWonwooriDirection(r.valid ? wonwooriAzFromCenter(r) : 0); // 원우리 곡의 정면 방향 (12/01)
   } else if (stage === 'PART2_EAR') {
     psy.raw.octave = r;
     psy.dominantEar = r.valid ? (r.side === 'R' ? 'RIGHT' : 'LEFT') : null;

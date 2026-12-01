@@ -14,7 +14,8 @@
 // 곡이 오면 위 세 줄의 audio · video 경로만 바꾸면 됩니다. key는 소리·영상을 찾는 이름이라 그대로 둡니다.
 // spectrum은 음량 보정용 대략적 기울기. 버튼 글자는 copy.js의 labelKey, 작가 곡은 그 아래 작게 곡 제목(titleKey)
 const TOUR_PLACES = [
-  { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/water-road.m4a', video: './media/video/water-road.mp4', spectrum: 'pink' },  // 임시: 당현천 옆 길
+  // 원우리: 12/01 작가 곡 적용. 소리는 ⑥ 방향별 바이노럴(wonwooriFile), 영상은 아직 없어 임시 영상 유지 (사용자 선택)
+  { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/wonwoori/az000.m4a', video: './media/video/water-road.mp4', spectrum: 'pink' },
   { labelKey: 'artist.felix',         titleKey: 'track.felix',    key: 'felix',    audio: './media/audio/car.m4a',        video: './media/video/car.mp4',        spectrum: 'pink' },  // 임시: 차
   { labelKey: 'artist.collaboration', titleKey: 'track.collab',   key: 'collab',   audio: './media/audio/walk-stair.m4a', video: './media/video/walk-stair.mp4', spectrum: 'pink' },  // 임시: 계단 걷기
   { labelKey: 'place.water',    key: 'water',    audio: './media/audio/water.m4a',    video: './media/video/water.mp4',    spectrum: 'pink' },  // 당현천 물소리
@@ -32,6 +33,57 @@ const TOWER_FALLBACK_MS = 60000; // 곡 길이를 못 읽었을 때만 쓰는 �
 // 다 들은 뒤 안내(m9-8)가 끝나고 이만큼 지나도 안 보냈으면 달팽이가 스스로 청감타워로 감
 // (12/01 원우리 작가 요청: 큐레이터 체험에서 오른쪽으로 미는 것을 못 찾음. 3초는 Claude가 정함)
 const TOWER_AUTO_SEND_MS = 3000;
+
+/* ---------- 원우리 곡: ⑥ 편한 자리 방향으로 곡의 정면을 돌림 (12/01, 작가·희언님 렌더) ----------
+ * media/audio/wonwoori/az<AAA>.m4a = 곡의 정면이 시계 방향 AAA°(+ = 오른쪽)에 오는 바이노럴 렌더, 10° 간격 36개 (사용자 선택).
+ * 원본·만든 법은 render/wonwoori-2026-11-30/README.md, 변환은 scripts/prepare-wonwoori.sh.
+ * 정면(az000)은 처음에 받아 두고, ⑥이 끝나면 그 방향 파일을 받아 바꿔 끼움. 못 받았거나 ⑥ 결과가 없으면 정면.
+ * 방향 = ⑥ 두 번의 실제 각도(앞뒤 접기 전)의 원 위 평균. 두 답이 정반대라 평균이 없으면 마지막 답 (사용자 선택).
+ * 크기 보정은 정면 파일로 잰 값을 모든 방향에 그대로 써서 방향끼리 작은 차이를 남김 (Claude가 정함) */
+const wonwooriFile = (az) => `./media/audio/wonwoori/az${String(az).padStart(3, '0')}.m4a`;
+let wonwoori = { base: null, wantAz: 0, az: 0, pending: null };
+
+function wonwooriAzFromCenter(r) {
+  const ok = (r && r.trials || []).filter((f) => f.ok && Number.isFinite(f.angle));
+  if (!ok.length) return 0;
+  let x = 0, y = 0;
+  ok.forEach((f) => { x += Math.cos(f.angle * Math.PI / 180); y += Math.sin(f.angle * Math.PI / 180); });
+  const deg = Math.hypot(x, y) / ok.length < 0.2 ? ok[ok.length - 1].angle : Math.atan2(y, x) * 180 / Math.PI;
+  return ((Math.round(deg / 10) * 10) % 360 + 360) % 360;
+}
+
+// part1_audio.js의 loadSample이 정면 파일을 다 받으면 부름
+function onWonwooriBaseLoaded(s) {
+  wonwoori.base = s;
+  if (wonwoori.wantAz !== 0) setWonwooriDirection(wonwoori.wantAz); // ⑥이 먼저 끝났으면 이제 받음
+}
+
+function setWonwooriDirection(az) {
+  wonwoori.wantAz = az;
+  if (!wonwoori.base || typeof loadSound !== 'function') return;
+  if (az === 0) { wonwooriSwap(wonwoori.base, 0); return; }
+  if (az === wonwoori.az) return;
+  loadSound(wonwooriFile(az), (s) => {
+    if (wonwoori.wantAz !== az) { s.dispose(); return; } // 그사이 다음 관람객으로 바뀜
+    wonwooriSwap(s, az);
+  }, () => { /* 못 받으면 정면 그대로 */ });
+}
+
+// 지금 원우리 곡이 울리는 중이면 다음에 그 칸을 고를 때 바꿈
+function wonwooriSwap(s, az) {
+  if (activeSourceKey === 'wonwoori') { wonwoori.pending = { s, az }; return; }
+  wonwoori.pending = null;
+  const old = sampleSources.wonwoori;
+  // 앞 파일은 잦아드는 중일 수 있어 다 줄어든 뒤 치움 (정면 파일은 계속 둠)
+  if (old && old !== s && old !== wonwoori.base) setTimeout(() => { try { old.stop(); old.dispose(); } catch (e) { /* 이미 치움 */ } }, 1500);
+  sampleSources.wonwoori = s;
+  wonwoori.az = az;
+  if (window.GlobalState.isAudioInitialized && s !== wonwoori.base) { s.disconnect(); s.connect(lowShelfFilter); }
+}
+
+function applyWonwooriPending() {
+  if (wonwoori.pending && activeSourceKey !== 'wonwoori') wonwooriSwap(wonwoori.pending.s, wonwoori.pending.az);
+}
 
 const BACKDROP_FADE = 0.8;      // 영상 크로스페이드 (초)
 const BACKDROP_STALL_SECONDS = 2;
@@ -68,6 +120,7 @@ function startTour() {
 
 function enterPlace() {
   const tour = tourState();
+  applyWonwooriPending();
   tour.placeAt = millis();
   setActiveSource(tourPlace().key, TOUR_FADE);
   applyEQ(); // 음량 보정이 이 장소 녹음의 스펙트럼 기준이 되도록
