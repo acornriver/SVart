@@ -100,6 +100,7 @@ function p2Play(buffer) {
   g.connect(p2Out());
   const t0 = ctx.currentTime + 0.03;
   src.start(t0);
+  part2LastPlay = { t0, stage: window.GlobalState.currentStage, rate: 1, src };
   const v = { src, g, startTime: t0, ended: false, onEnd: null };
   src.onended = () => {
     v.ended = true;
@@ -539,6 +540,18 @@ function f0Tone(sr, f0, h1, h2) {
   const g = splToAmp(F0.spl) / Math.SQRT2 / Math.sqrt(e / n);
   for (let i = 0; i < n; i++) d[i] *= g * fadeAt(i, n, r);
   return d;
+}
+
+// ⑧ 화면의 '첫 음 → 두 번째 음' 두 칸 (12/01 작가 요청). 높낮이는 보이지 않고 순서만: 지금 울리는 칸만 켬
+let part2LastPlay = null;
+function part2PitchTones() {
+  if (window.GlobalState.currentStage !== 'PART2_PITCH') return null;
+  const lp = part2LastPlay;
+  if (!lp || lp.stage !== 'PART2_PITCH') return { first: false, second: false };
+  const rate = lp.src.playbackRate ? lp.src.playbackRate.value : 1;
+  const t = (p2Ctx().currentTime - lp.t0) * rate - P2_BEAT_SEC / 2 * P2_GROOVE.countIn;
+  const tone = F0.toneMs / 1000, gap = F0.gapMs / 1000;
+  return { first: t >= 0 && t < tone, second: t >= tone + gap && t < tone * 2 + gap };
 }
 
 function f0Buffer(tr) {

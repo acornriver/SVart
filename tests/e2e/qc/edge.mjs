@@ -13,7 +13,61 @@ const clean = (c) => c.ev(`(() => { const g = GlobalState, bad = [];
   if (!document.querySelector('.intro:not(.started):not(.gone) .title-btn')) bad.push('intro hidden');
   return bad; })()`);
 
-if (mode === 'burnin') {
+if (mode === 'curator') {
+  // 12/01 큐레이터 체험 피드백: 첫 화면 어디를 눌러도 시작, ②③ 달팽이 위·대각선 쓸기, 작동 표시, ④ 달팽이 몸 톡, ⑧ 두 칸, 안내 음량 노브 없음
+  for (const touch of [false, true]) {
+    const c = await launch(process.argv[2], { touch }); const tag = touch ? '터치' : '마우스';
+    await c.until("!!document.querySelector('.intro .title-btn')");
+    await c.tap(await c.center('.intro [data-lang="en"]')); await sleep(300);
+    note(await c.ev("GlobalState.currentStage === 'INIT' && !document.querySelector('.intro').classList.contains('started') && GlobalState.lang === 'en'"), `${tag}: 오른쪽 위 English를 눌러도 시작되지 않음`);
+    await c.tap(await c.center('.intro [data-lang="ko"]')); await sleep(300);
+    await c.tap({ x: 90, y: c.h - 90 }); await sleep(400); // 제목에서 먼 왼쪽 아래 구석
+    note(await c.ev("document.querySelector('.intro').classList.contains('started')"), `${tag}: 첫 화면 구석을 눌러도 시작`);
+    await c.stage('PART1_VOLUME', 15000); await c.ready(); await c.drag(0, -150); await c.confirm();
+    for (const name of ['PART1_LOW', 'PART1_HIGH']) {
+      await c.stage(name);
+      if (name === 'PART1_LOW') { // 안내 중 톡 = 다음 대사, 마지막을 넘기면 바로 조작 (12/01)
+        await c.until('voiceNow !== null', 8000);
+        const ids = [await c.ev('voiceNow')], v0 = await c.ev('adjustValue');
+        await sleep(200); const hint = await c.ev('canSkipVoice()');
+        for (let k = 0; k < 8 && await c.ev('voiceNow !== null'); k++) { await c.tap({ x: c.w / 2, y: c.h * 0.6 }); await sleep(120); ids.push(await c.ev('voiceNow')); }
+        await sleep(250);
+        note(hint && ids.length > 1 && await c.ev('!voiceBusy() && !inputLocked()') && v0 === await c.ev('adjustValue'), `${tag}: 안내 중 톡으로 대사 넘기기 (${ids.join(' → ')}), 넘긴 톡은 조작으로 안 침, 끝나면 바로 조작 가능`);
+      }
+      await c.ready();
+      note(!await c.ev('voiceSliderShown()') && !await c.ev(`hitVoiceSlider(${c.w - 120}, 60)`), `${tag} ${name}: 안내 음량 노브 없음`);
+      const before = await c.ev('adjustValue'); const sh = await c.ev('lastShape.pts.reduce((a,p)=>p.x<a.x?p:a)');
+      const o = name === 'PART1_LOW' ? { x: sh.x + 30, y: sh.y - 5 } : await c.ev('lastShape.headTip');
+      await c.down(o); // 달팽이 위에서 시작해 대각선(약 40°)으로 천천히
+      for (let k = 1; k <= 12; k++) { await c.move({ x: o.x + 7 * k, y: o.y - 6 * k }); await sleep(60); }
+      await sleep(80); await c.shot(`${touch ? 'touch-' : ''}adjust-${name}`);
+      const mid = await c.ev("pointer && pointer.mode");
+      await c.up({ x: o.x + 84, y: o.y - 72 }); await sleep(200);
+      const after = await c.ev('adjustValue');
+      note(mid === 'drag' && after > before && await c.ev(`GlobalState.currentStage === '${name}'`), `${tag} ${name}: 달팽이 위에서 대각선으로 천천히 쓸어도 조절됨, 확정 안 됨 (${before.toFixed(1)} → ${after.toFixed(1)} dB)`);
+      if (!(await c.ev('canConfirmAdjust()'))) await c.drag(0, -160);
+      await c.confirm();
+    }
+    await c.stage('PART1_REGISTER'); await c.ready(); await c.until('!GlobalState.part1.register.isAutoPlaying');
+    const sp = (await c.targets()).spots; const body = await c.ev('lastShape.cy');
+    for (const i of [0, 2, 1]) {
+      await c.tap({ x: sp[i].x, y: body }); await sleep(150);
+      note(await c.ev(`GlobalState.part1.register.selectedCard === ${i} && GlobalState.currentStage === 'PART1_REGISTER'`), `${tag}: ④ 달팽이 몸 ${'ABC'[i]} 위치를 톡 → ${'ABC'[i]} 선택, 확정 안 됨`);
+    }
+    await c.confirm(); await c.stage('PART2_SENSITIVITY');
+    if (!touch) {
+      await c.ready(); await c.drag(200, 0); await c.confirm();
+      for (let i = 0; i < 2; i++) { await c.until("GlobalState.part2.phase === 'adjusting'"); await c.drag(i ? -180 : 150, 0); await c.confirm(); }
+      for (let i = 1; i <= 3; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); await c.drag(250, 0); }
+      await c.stage('PART2_PITCH');
+      await c.until("GlobalState.part2.phase === 'playing'", 30000);
+      let seen = { first: false, second: false };
+      for (let k = 0; k < 120 && !(seen.first && seen.second); k++) { const st = await c.ev('part2PitchTones()'); if (st.first && !seen.first) { seen.first = true; await c.shot('pitch-first'); } if (st.second && !seen.second) { seen.second = true; await c.shot('pitch-second'); } if (st.first && st.second) break; await sleep(8); }
+      note(seen.first && seen.second, `⑧ 첫 음·두 번째 음이 울릴 때 차례로 칸이 켜짐 (${JSON.stringify(seen)})`);
+    }
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
+} else if (mode === 'burnin') {
   // 첫 화면 잔상 대책(12/01): 글자가 천천히 움직이고, 5분 방치마다 흰 화면 2초. 흰 화면을 눌러도 시작되지 않음
   for (const touch of [false, true]) {
     const c = await launch(process.argv[2], { touch });

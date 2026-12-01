@@ -246,8 +246,11 @@ function renderVisuals() {
   } else {
     drawGround(L);
     drawSnail(L);
+    drawAdjustFeedback();
     drawHeader(L);
+    drawPitchTones(L);
     drawGuides(L);
+    drawSkipHint(L);
   }
   drawHoldRing();
   drawConfirmFx();
@@ -327,6 +330,8 @@ function setupIntro(onSubmit) {
     refreshIntroText();
   }));
   intro.titleBtn.addEventListener('click', startFlow);
+  // 제목 터치 영역을 너그럽게 (12/01 작가 요청): 오른쪽 위 언어·음성 버튼 말고 첫 화면 어디를 눌러도 시작
+  wrap.addEventListener('click', (e) => { if (!e.target.closest('.langs') && e.target !== intro.titleBtn && !intro.titleBtn.contains(e.target)) startFlow(); });
 
   refreshIntroText();
 }
@@ -567,8 +572,9 @@ function hitAntenna(px, py) {
 }
 
 // ④ 세 자리 중 어디를 눌렀는지 (0 저음역 / 1 중음역 / 2 고음역). 달팽이 자체를 누른 것은 다시 듣기라 뺌
+// ④ A/B/C 고르기: 글자 줄부터 달팽이 몸 아래까지 어디든, 누른 가로 위치로 (12/01 작가 요청: 글자 말고 달팽이 위치로도. 꾹 누르면 확정)
 function registerSpotAt(px, py) {
-  if (!lastShape || py < cur.groundY - cur.R0 * 4 || py > cur.groundY + 40 || hitSnail(px, py)) return -1;
+  if (!lastShape || py < cur.groundY - cur.R0 * 4 || py > cur.groundY + 40) return -1;
   const xs = REGISTERS.map((r) => lastShape.cx + SHELL_SPOT[r.id] * cur.R0);
   if (px < (xs[0] + xs[1]) / 2) return 0;
   if (px < (xs[1] + xs[2]) / 2) return 1;
@@ -1393,6 +1399,61 @@ function isTestStageShown() {
   return s !== 'RESULT' && s !== 'MUSIC';
 }
 
+// ②③ 쓸어서 조절하는 동안: 꼬리(또는 머리)를 빨갛게 밝히고 손가락 방향으로 ▲/▼ (12/01 작가 요청. 모양은 사용자 선택, 수치는 Claude)
+function drawAdjustFeedback() {
+  const gs = window.GlobalState, stage = gs.currentStage;
+  if ((stage !== 'PART1_LOW' && stage !== 'PART1_HIGH') || !lastShape) return;
+  const since = millis() - gs.part1.lastDragAt;
+  const k = since < 150 ? 1 : constrain(1 - (since - 150) / 500, 0, 1);
+  if (k <= 0) return;
+  const tail = stage === 'PART1_LOW', { pts, cx, R0, face } = lastShape;
+  const inPart = (p) => tail ? (p.x - cx) * face < -R0 * 0.55 : (p.x - cx) * face > R0 * 0.45;
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.strokeStyle = rgba(COLORS.accent, 0.9 * k);
+  ctx.shadowColor = rgba(COLORS.accent, 0.8 * k);
+  ctx.shadowBlur = 14;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  let top = null, sumX = 0, n = 0;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length];
+    if (!inPart(p)) return;
+    sumX += p.x; n++;
+    if (!top || p.y < top.y) top = p;
+    if (inPart(q)) { ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
+  });
+  ctx.stroke();
+  ctx.restore();
+  if (!n) return;
+  const up = (gs.part1.lastDragDir || 1) > 0;
+  label(up ? '▲' : '▼', sumX / n, top.y - 34, { family: FONT.mono, size: 34, c: COLORS.accent, a: 255 * k, align: CENTER });
+}
+
+// ⑧ 첫 음 → 두 번째 음 두 칸. 같은 높이에 두어 올라갔는지 내려갔는지는 드러내지 않음 (12/01 작가 요청 '평탄하게')
+// 안내 중: 오른쪽 아래 작게 '톡 하면 넘기기 ▶'
+function drawSkipHint(L) {
+  if (typeof canSkipVoice !== 'function' || !canSkipVoice()) return;
+  label(t('voice.skip'), width - L.m, height - L.m * 0.6, { size: 17, weight: 500, c: COLORS.mute, a: 200 + 55 * Math.sin(millis() / 400), align: RIGHT, valign: BOTTOM });
+}
+
+function drawPitchTones(L) {
+  const s = typeof part2PitchTones === 'function' ? part2PitchTones() : null;
+  if (!s) return;
+  const box = 46, gapX = 120, y = headerBottomY + 34, cx = width / 2;
+  [[cx - gapX / 2 - box, s.first, t('pitch.first')], [cx + gapX / 2, s.second, t('pitch.second')]].forEach(([x, on, name]) => {
+    push();
+    stroke(...(on ? COLORS.accent : COLORS.ink));
+    strokeWeight(3);
+    if (on) fill(...COLORS.accent); else noFill();
+    rect(x, y, box, box, 4);
+    pop();
+    label(name, x + box / 2, y + box + 10, { size: 16, weight: 500, c: on ? COLORS.accent : COLORS.mute, align: CENTER, valign: TOP });
+  });
+  label('→', cx, y + box / 2, { family: FONT.mono, size: 30, c: COLORS.ink, align: CENTER });
+}
+
 let headerBottomY = 0; // 머리말(제목·자막)의 아래 끝 y. 그 아래에 놓아야 하는 표시가 자막과 겹치지 않게
 function drawHeader(L) {
   const gs = window.GlobalState;
@@ -1439,9 +1500,9 @@ function voiceSliderBox() {
   return { x0: width - L.m - w, x1: width - L.m, y: L.m + 24 };
 }
 
+// 12/01 원우리 작가 요청으로 숨김: 큐레이터 체험에서 손이 오른쪽 위까지 가서 헤맴. 안내 음량은 처음 값(VOICE_LEVEL_START)으로 고정
 function voiceSliderShown() {
-  const gs = window.GlobalState;
-  return gs.voiceOn && stageIndex(gs.currentStage) >= 0 && !isResultStage(gs.currentStage);
+  return false;
 }
 
 function hitVoiceSlider(px, py) {

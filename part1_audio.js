@@ -555,6 +555,7 @@ function dragAdjust(dyRatio) {
   if (adjustFirstDragAt === null) adjustFirstDragAt = millis();
   adjustValue = next;
   window.GlobalState.part1.lastDragAt = millis(); // 비주얼: 달팽이를 누르는 손가락 자국
+  if (dyRatio) window.GlobalState.part1.lastDragDir = Math.sign(dyRatio); // 비주얼: ②③ 조절 중 ▲/▼ (12/01)
   voiceOnDrag(stage, dyRatio);
   applyAdjust(stage);
 }

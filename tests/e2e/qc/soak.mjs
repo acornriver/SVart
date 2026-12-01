@@ -21,7 +21,6 @@ for (let i = 1; i <= N; i++) {
       codes.push(await c.ev('EAR_RESULT.code')); hue = await c.ev('GlobalState.psychoProfile.hueStart');
       for (const k of [3, 1, 5, 0]) { await c.tap((await c.targets()).tracks[k]); await sleep(250); }
       const b = (await c.targets()).eqSlider; await c.tap({ x: b.x0 + (b.x1 - b.x0) * 0.3, y: b.y });
-      const v = await c.ev('voiceSliderBox()'); await c.tap({ x: v.x0 + (v.x1 - v.x0) * 0.2, y: v.y });
     }
   });
   // 다음 관람객에게 남으면 안 되는 것

@@ -72,6 +72,7 @@
     .intro { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center;
       gap: 26px; padding: 0 24px; pointer-events: none; text-align: center; color: #f5f5f0; transition: opacity 1s ease; }
     .intro.out { opacity: 0; }
+    .intro:not(.started):not(.gone) { pointer-events: auto; cursor: pointer; } /* 첫 화면 어디를 눌러도 시작 (12/01) */
     /* 첫 화면 잔상 대책: 5분마다 잠깐 흰 화면 (visuals.js의 updateBurnin) */
     .burnin-flash { position: fixed; inset: 0; z-index: 999; background: #fff; opacity: 0; pointer-events: none; transition: opacity .5s ease; }
     .burnin-flash.on { opacity: 1; pointer-events: auto; }

@@ -263,16 +263,21 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   await check("voiceNow === 'm9-8' && !!voiceClips[currentLang()]['m9-8'] && !VOICE_PENDING[currentLang()].includes('m9-8') && __fastFlow.voices.some(x => x.stage === 'MUSIC' && x.id === 'm9-8')", 'Tower guide recording missing');
   await shot('fast-10-music-prompt-voice');
   await until('!voiceBusy()', 20000); await sleep(1200);
-  await check('towerPromptOn()', 'Tower prompt vanished after the guide');
+  await check('towerPromptOn() && GlobalState.tour.sendAt === null', 'Tower prompt vanished (or auto-sent too early) after the guide');
+  if (lang === 'ko') await ev('GlobalState.tour.quietAt = millis() + 60000'); // ko: hold off the auto send to test pushing the snail; en tests the auto send
   await shot('fast-10-music-prompt');
   await send('Emulation.setDeviceMetricsOverride', ALT);
   await sleep(500); await shot('fast-10-music-prompt-toolbar');
   await send('Emulation.setDeviceMetricsOverride', BASE);
   await sleep(500);
   if (lang === 'ko') await ev("window.svartCloud = { ...(window.svartCloud || {}), sendEar: () => 'ABCDEFGHJK' }"); // Stand-in for a queued upload; nothing is sent.
-  const p = (await targets()).snail;
-  await drag(view.w * 0.25, 0, p);
-  await check('GlobalState.tour.sendAt !== null', 'Snail did not send');
+  if (lang === 'ko') {
+    const p = (await targets()).snail;
+    await drag(view.w * 0.25, 0, p);
+    await check('GlobalState.tour.sendAt !== null', 'Snail did not send');
+  } else {
+    await until('GlobalState.tour.sendAt !== null', 8000); // 12/01: the snail sends itself TOWER_AUTO_SEND_MS after the guide
+  }
   await until('sendPortal() && sendPortal().open > 0.9'); await shot('fast-11-portal');
   await until('sendPortal() && sendPortal().swallow > 0.5');
   await check('Math.abs(lastShape.cx - sendPortal().x) < cur.R0 * 2', 'Snail did not reach the portal');

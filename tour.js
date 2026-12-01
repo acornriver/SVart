@@ -29,6 +29,9 @@ const TOWER_CARD_GUARD_MS = 1500; // QR 화면이 뜨자마자 잘못 눌러 넘
 // 청감타워로 보내라는 큰 안내·화살표·음성은 '음악을 다 들은 것 같을 때' 나옴 (11/22 작가·사용자 결정: 고른 곡을 한 번 끝까지 들었을 때).
 // 곡을 바꾸면 그 곡 기준으로 다시 셈. 한 번 나오면 곡을 바꿔도 남음. 곡을 안 고르고 자동으로 돌 때는 여섯 곳을 한 바퀴 돈 뒤 (Claude가 정함)
 const TOWER_FALLBACK_MS = 60000; // 곡 길이를 못 읽었을 때만 쓰는 대신값
+// 다 들은 뒤 안내(m9-8)가 끝나고 이만큼 지나도 안 보냈으면 달팽이가 스스로 청감타워로 감
+// (12/01 원우리 작가 요청: 큐레이터 체험에서 오른쪽으로 미는 것을 못 찾음. 3초는 Claude가 정함)
+const TOWER_AUTO_SEND_MS = 3000;
 
 const BACKDROP_FADE = 0.8;      // 영상 크로스페이드 (초)
 const BACKDROP_STALL_SECONDS = 2;
@@ -88,7 +91,12 @@ function updateTour() {
   const tour = tourState();
   if (tour.sendAt === null && !tour.towerReady && listenedEnough()) {
     tour.towerReady = true;
-    if (!voiceBusy()) say(voicePlan('towerReady')); // 잠그지 않음: 바로 밀어 보내도 됨. 녹음 전에는 자막만
+    tour.quietAt = millis();
+    if (!voiceBusy()) say(voicePlan('towerReady')); // 잠그지 않음: 바로 밀어 보내도 됨
+  }
+  if (tour.sendAt === null && tour.towerReady) {
+    if (voiceBusy() || (typeof pointer !== 'undefined' && pointer)) tour.quietAt = millis(); // 말하는 중·만지는 중에는 기다림
+    else if (millis() - tour.quietAt >= TOWER_AUTO_SEND_MS) sendToTower();
   }
   if (tour.sendAt !== null || tour.pinned) return;
   if (millis() - tour.placeAt >= TOUR_SECONDS * 1000) {

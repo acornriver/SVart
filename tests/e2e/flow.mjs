@@ -120,10 +120,9 @@ const control = () => ev('GlobalState.part1.control.toFixed(4)');
 
 // 안내 잠금: 말하는 동안 쓸어도 값이 안 바뀜. 슬라이더는 잠겨 있어도 움직이고 값(control)을 건드리지 않음
 { const c0 = await control(); await drag(150); console.log('  locked', await ev('inputLocked()'), 'swipe ignored', c0 === await control());
-  const b = await ev('voiceSliderBox()');
-  await tap(b.x1, b.y); console.log('  slider max → level', (await ev('GlobalState.voiceLevel')).toFixed(2), 'gain', (await ev('voiceBus ? voiceBus.gain.value : -1')).toFixed(2));
-  const voiceStart = await ev('VOICE_LEVEL_START');
-  await tap(b.x0 + (b.x1 - b.x0) * voiceStart, b.y); console.log('  slider back → level', (await ev('GlobalState.voiceLevel')).toFixed(2), 'value kept', c0 === await control());
+  // 안내 음량 노브는 12/01 작가 요청으로 없앰: 오른쪽 위를 눌러도 음량이 그대로
+  const before = await ev('GlobalState.voiceLevel');
+  await tap(W - 60, 60); console.log('  no voice slider', !(await ev('voiceSliderShown()')), 'level kept', before === await ev('GlobalState.voiceLevel'), 'value kept', c0 === await control());
   // 잠긴 동안 누른 손가락은 풀린 뒤 움직여도 무시
   await mouse('mousePressed', W / 2, 500); await unlocked();
   for (let k = 1; k <= 10; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: W / 2, y: 500 - k * 15, button: 'left', buttons: 1 }); await sleep(16); }

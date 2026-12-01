@@ -26,6 +26,8 @@ const TAP_MOVE_PX = 10;         // 이보다 많이 움직이면 톡·꾹이 아
 const HOLD_SLOP_PX = 48;        // 달팽이를 꾹 누르는 중에는 손끝이 이만큼 미끄러져도 계속 누르는 것으로 침 (사용자 지시 11/12 판정 완화. 값은 Claude가 정함)
 const REPLAY_TAP_MS = 500;      // 이보다 오래 누르면 다시 듣기가 아님 (확정이 안 될 때 꾹 눌렀다 뗀 손가락이 다시 듣기가 되지 않게. Claude가 정함)
 const DRAG_AXIS_RATIO = 1.5;    // 처음 움직인 방향이 이 배수만큼 위아래(또는 좌우)여야 쓸기로 침. 대각선은 무시 (56°쯤. Claude가 정함)
+const ADJUST_AXIS_RATIO = 0.58;  // ①②③ 위아래 쓸기는 대각선도 받음(수평에서 30°쯤 이상). 12/01 큐레이터 체험에서 헤매서 넓힘 (사용자 선택)
+const ADJUST_ON_SNAIL_PX = 16;   // ①②③ 달팽이 위에서 시작해도 위아래로 이만큼 움직이면 꾹 누르기가 아니라 쓸기 (사용자 선택)
 const SEND_PUSH_RATIO = 0.18;   // 결과: 달팽이를 화면 너비의 이만큼 오른쪽으로 밀면 보내기
 const IDLE_RESET_SECONDS = 300; // 관람객이 자리를 떠나면 첫 화면으로 (12/01 원우리 작가 요청: 2분 → 5분)
 const ADMIN_RESET_TAPS = 10;     // 검사 화면 왼쪽 위 'PART 1  1 / 8'을 이만큼 연달아 누르면 첫 화면으로 (12/01 원우리 작가 요청)
@@ -216,6 +218,7 @@ function pointerDown(px, py) {
     setVoiceLevel(voiceSliderLevelAt(px));
     return;
   }
+  if (canSkipVoice()) { skipVoiceLine(); return; } // 안내 중 톡 = 다음 대사 (그 손가락은 조작으로 치지 않음)
   if (inputLocked()) return;
 
   // ⑤ 누른 시각이 답이라 손가락이 닿는 순간 바로 처리
@@ -252,7 +255,8 @@ function pointerMove(px, py) {
   pointer.y = py;
   // 꾹으로 확정할 수 있는 때 달팽이 위에서 시작한 손가락은 조금 끌려도 고리가 계속 차오름
   const slop = pointer.onSnail && pointer.canHold && canHoldConfirm() ? HOLD_SLOP_PX : TAP_MOVE_PX;
-  if (pointer.mode === 'pending' && Math.hypot(px - pointer.x0, py - pointer.y0) > slop) {
+  const adjustNow = PART1_ADJUST[window.GlobalState.currentStage] && Math.abs(py - pointer.y0) > ADJUST_ON_SNAIL_PX; // 꼬리·머리를 만지며 쓸어도 바로 조절
+  if (pointer.mode === 'pending' && (Math.hypot(px - pointer.x0, py - pointer.y0) > slop || adjustNow)) {
     pointer.mode = dragAxisOk(px - pointer.x0, py - pointer.y0) ? 'drag' : 'ignored';
     pointer.lastX = pointer.x0; // 끌기로 바뀌기 전 움직인 만큼도 반영
     pointer.lastY = pointer.y0;
@@ -288,7 +292,7 @@ function pointerUp() {
  */
 function tapAt(px, py, pressedMs) {
   const stage = window.GlobalState.currentStage;
-  if (stage === 'PART1_REGISTER') {
+  if (stage === 'PART1_REGISTER' && pressedMs < HOLD_MS) {
     const spot = registerSpotAt(px, py);
     if (spot >= 0) {
       tapRegisterCard(spot);
@@ -303,7 +307,7 @@ function tapAt(px, py, pressedMs) {
 // 지금 단계가 받는 방향으로 쓰기 시작했는지. ①②③ 위아래, ⑥⑦⑧·결과 좌우
 function dragAxisOk(dx, dy) {
   const stage = window.GlobalState.currentStage;
-  if (PART1_ADJUST[stage]) return Math.abs(dy) >= Math.abs(dx) * DRAG_AXIS_RATIO;
+  if (PART1_ADJUST[stage]) return Math.abs(dy) >= Math.abs(dx) * ADJUST_AXIS_RATIO;
   if (stage.startsWith('PART2_') || stage === 'MUSIC') return Math.abs(dx) >= Math.abs(dy) * DRAG_AXIS_RATIO;
   return true;
 }

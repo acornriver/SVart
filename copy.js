@@ -88,6 +88,9 @@ const COPY = {
   ko: {
     'ear.pitchHelp': '소리 크기 말고, 음의 높이를 들어보세요.',
     'voice.volume': '안내 음량',
+    'pitch.first': '첫 음',
+    'voice.skip': '톡 하면 넘기기 ▶',
+    'pitch.second': '두 번째 음',
     'intro.before': '모든 귀는 ',
     'intro.after': ' 이다',
     'intro.placeholder': '이름',
@@ -161,6 +164,9 @@ const COPY = {
   en: {
     'ear.pitchHelp': 'Listen for pitch, rather than volume.',
     'voice.volume': 'Voice volume',
+    'pitch.first': 'First',
+    'voice.skip': 'Tap to skip ▶',
+    'pitch.second': 'Second',
     'intro.before': 'All Ears Are ',
     'intro.after': '',
     'intro.placeholder': 'name',

@@ -179,12 +179,29 @@ function inputLocked() {
   return millis() < inputFreeAt;
 }
 
-// 할 일을 알려 주는 안내: 끝나고 INPUT_UNLOCK_MS 뒤까지 터치를 받지 않음
+// 할 일을 알려 주는 안내: 끝나고 INPUT_UNLOCK_MS 뒤까지 터치를 받지 않음. 톡으로 넘겼으면 바로 풂
+let voiceSkipped = false;
 async function sayGuide(ids) {
   lockInput();
+  voiceSkipped = false;
   const finished = await say(ids);
-  if (finished) unlockInput();
+  if (finished) unlockInput(voiceSkipped ? VOICE_SKIP_UNLOCK_MS : INPUT_UNLOCK_MS);
   return finished;
+}
+
+// 안내 중 화면 톡 = 지금 대사를 끊고 다음 대사로 (12/01 원우리 작가 요청 '게임처럼 넘기기', 사용자 선택).
+// 검사 화면(①~⑧)의 밈 안내만. 코드 읽기·검사음·예시음은 넘기지 않음 (main.js의 pointerDown)
+const VOICE_SKIP_UNLOCK_MS = 150;
+function canSkipVoice() {
+  const stage = window.GlobalState.currentStage;
+  // 터치를 막는 안내일 때만. 조작 중에 나오는 반응 대사는 넘기지 않고 손가락을 그대로 조작으로 받음
+  return voiceNow !== null && inputLocked() && stageIndex(stage) >= 0 && !isResultStage(stage);
+}
+function skipVoiceLine() {
+  if (voiceNow === null) return;
+  voiceSkipped = true;
+  clearTimeout(voiceTimer);
+  nextVoiceLine(voiceRun);
 }
 
 // 지금 말하는 줄의 자막
