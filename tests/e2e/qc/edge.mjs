@@ -13,7 +13,54 @@ const clean = (c) => c.ev(`(() => { const g = GlobalState, bad = [];
   if (!document.querySelector('.intro:not(.started):not(.gone) .title-btn')) bad.push('intro hidden');
   return bad; })()`);
 
-if (mode === 'idle') {
+if (mode === 'burnin') {
+  // 첫 화면 잔상 대책(12/01): 글자가 천천히 움직이고, 5분 방치마다 흰 화면 2초. 흰 화면을 눌러도 시작되지 않음
+  for (const touch of [false, true]) {
+    const c = await launch(process.argv[2], { touch });
+    await c.until("!!document.querySelector('.burnin-flash')");
+    const t1 = await c.ev("document.querySelector('.intro').style.transform"); await sleep(1500);
+    const t2 = await c.ev("document.querySelector('.intro').style.transform");
+    note(t1 && t2 && t1 !== t2, `${touch ? '터치' : '마우스'}: 첫 화면 글자가 천천히 움직임 (${t1} → ${t2})`);
+    await sleep(300);
+    note(!await c.ev("document.querySelector('.burnin-flash').classList.contains('on')"), '5분 전에는 흰 화면 없음');
+    await c.ev('burnin.since -= BURNIN_FLASH_EVERY_MS'); await sleep(700);
+    note(await c.ev("document.querySelector('.burnin-flash').classList.contains('on')"), '5분 지나면 흰 화면');
+    await c.shot('burnin-flash' + (touch ? '-touch' : ''));
+    await c.tap({ x: c.w / 2, y: c.h / 2 }); await sleep(700);
+    note(!await c.ev("document.querySelector('.burnin-flash').classList.contains('on')") && await c.ev("GlobalState.currentStage") === 'INIT' && !await c.ev("document.querySelector('.intro').classList.contains('started')"), '흰 화면을 누르면 사라지고 검사는 시작되지 않음');
+    await c.ev('burnin.since -= BURNIN_FLASH_EVERY_MS'); await sleep(2600);
+    note(!await c.ev("document.querySelector('.burnin-flash').classList.contains('on')"), '안 누르면 약 2초 뒤 저절로 사라짐');
+    await visitor(c, { PART1_VOLUME: async () => {
+      await c.ev('burnin.since -= BURNIN_FLASH_EVERY_MS * 2'); await sleep(500);
+      note(!await c.ev("document.querySelector('.burnin-flash').classList.contains('on')"), '검사 중에는 흰 화면 없음');
+      throw new Stop(); } }).catch(e => { if (!(e instanceof Stop)) throw e; });
+    await c.ev('restartFlow()'); await sleep(800);
+    note(await c.ev("GlobalState.currentStage") === 'INIT', '다음 관람객 첫 화면으로 돌아옴');
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
+} else if (mode === 'adminreset') {
+  // 숨은 초기화(12/01): 검사 화면 왼쪽 위 'PART 1  1 / 8'을 연달아 10번 누르면 첫 화면. 9번·느리게 누르면 그대로
+  for (const touch of [false, true]) {
+    const c = await launch(process.argv[2], { touch });
+    const label = { x: 60, y: 40 };
+    for (const s of ['PART1_VOLUME', 'PART2_SENSITIVITY', 'PART2_PITCH']) {
+      try { await visitor(c, { [s]: async () => {
+        const locked = await c.ev('inputLocked()');
+        for (let i = 0; i < 9; i++) await c.tap(label);
+        const after9 = await c.ev('GlobalState.currentStage');
+        await sleep(1700); await c.tap(label); // 사이가 1.5초를 넘으면 처음부터 다시 셈
+        const afterSlow = await c.ev('GlobalState.currentStage');
+        for (let i = 0; i < 9; i++) await c.tap(label);
+        await sleep(300);
+        note(after9 === s && afterSlow === s && await c.ev("GlobalState.currentStage") === 'INIT', `${touch ? '터치' : '마우스'} ${s}${locked ? '(안내 중)' : ''}: 9번 → ${after9}, 느리게 → ${afterSlow}, 10번 연달아 → 첫 화면`);
+        throw new Stop(); } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
+      await sleep(400); const bad = await clean(c);
+      note(!bad.length, `  초기화 뒤 남은 것: ${bad.join(', ') || '없음'}`);
+    }
+    note(await c.ev('IDLE_RESET_SECONDS') === 300, '방치 리셋 5분(300초)');
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
+} else if (mode === 'idle') {
   const c = await launch(process.argv[2], {});
   const stages = ['PART1_VOLUME', 'PART1_LOW', 'PART1_HIGH', 'PART1_REGISTER', 'PART2_SENSITIVITY', 'PART2_CENTER', 'PART2_EAR', 'PART2_PITCH', 'RESULT_START', 'RESULT', 'MUSIC'];
   for (const s of stages) {

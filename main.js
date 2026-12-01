@@ -27,7 +27,10 @@ const HOLD_SLOP_PX = 48;        // 달팽이를 꾹 누르는 중에는 손끝�
 const REPLAY_TAP_MS = 500;      // 이보다 오래 누르면 다시 듣기가 아님 (확정이 안 될 때 꾹 눌렀다 뗀 손가락이 다시 듣기가 되지 않게. Claude가 정함)
 const DRAG_AXIS_RATIO = 1.5;    // 처음 움직인 방향이 이 배수만큼 위아래(또는 좌우)여야 쓸기로 침. 대각선은 무시 (56°쯤. Claude가 정함)
 const SEND_PUSH_RATIO = 0.18;   // 결과: 달팽이를 화면 너비의 이만큼 오른쪽으로 밀면 보내기
-const IDLE_RESET_SECONDS = 120; // 관람객이 자리를 떠나면 첫 화면으로
+const IDLE_RESET_SECONDS = 300; // 관람객이 자리를 떠나면 첫 화면으로 (12/01 원우리 작가 요청: 2분 → 5분)
+const ADMIN_RESET_TAPS = 10;     // 검사 화면 왼쪽 위 'PART 1  1 / 8'을 이만큼 연달아 누르면 첫 화면으로 (12/01 원우리 작가 요청)
+const ADMIN_RESET_GAP_MS = 1500; // 누르는 사이가 이보다 길면 처음부터 다시 셈 (Claude가 정함)
+let adminTaps = { n: 0, at: 0 };
 
 let lastTouchTime = 0;
 let lastActivity = 0;
@@ -61,6 +64,7 @@ function draw() {
   watchBackdrop();
   updateHold();
   checkIdle();
+  updateBurnin();
   renderVisuals();
 }
 
@@ -180,6 +184,12 @@ function pointerDown(px, py) {
   resumeBackdrop();
   lastActivity = millis();
   if (portraitBlocked()) return;
+  // 숨은 초기화: 'PART 1  1 / 8' 글자를 연달아 10번. 안내 잠금 중에도 받음
+  if (hitPartLabel(px, py)) {
+    adminTaps.n = millis() - adminTaps.at <= ADMIN_RESET_GAP_MS ? adminTaps.n + 1 : 1;
+    adminTaps.at = millis();
+    if (adminTaps.n >= ADMIN_RESET_TAPS) { adminTaps.n = 0; restartFlow(); return; }
+  } else adminTaps.n = 0;
   if (window.GlobalState.currentStage === 'RESULT') {
     if (window.GlobalState.part1.resultPhase !== 'code' && (hitSnail(px, py) || hitAntenna(px, py))) {
       pointer = { mode: 'pet' };

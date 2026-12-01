@@ -331,6 +331,49 @@ function setupIntro(onSubmit) {
   refreshIntroText();
 }
 
+/* 첫 화면 잔상(번인) 대책 (12/01 원우리 작가 요청, 방식은 사용자 선택).
+ * 아이패드 미니 5는 LCD라 영구 번인보다 잔상이 문제라, 제목·버튼을 눈에 안 띄게 천천히 옮기고(최대 14px, 수십 초 주기)
+ * 아무도 안 만진 채 5분이 지날 때마다 흰 화면을 2초 띄움. 흰 화면은 누르면 바로 사라지고 그 누름으로 시작되지는 않음.
+ * 숫자는 Claude가 정함. 제목을 눌러 시작하면 멈추고, 첫 화면으로 돌아오면 다시 셈 */
+const BURNIN_DRIFT_PX = 14;
+const BURNIN_FLASH_EVERY_MS = 5 * 60 * 1000;
+const BURNIN_FLASH_HOLD_MS = 1000; // 다 밝아진 뒤 머무는 시간 (켜기·끄기 페이드 0.5초씩 따로)
+let burnin = { since: 0, el: null, timer: null };
+
+function setupBurnin() {
+  const el = document.createElement('div');
+  el.className = 'burnin-flash';
+  el.setAttribute('aria-hidden', 'true');
+  const dismiss = (e) => { e.preventDefault(); e.stopPropagation(); hideBurninFlash(); burnin.since = millis(); };
+  ['pointerdown', 'touchstart', 'mousedown', 'click'].forEach(name => el.addEventListener(name, dismiss, { passive: false }));
+  document.body.appendChild(el);
+  burnin.el = el;
+  document.addEventListener('pointerdown', () => { burnin.since = millis(); }, true); // 첫 화면에서 뭘 누르면 5분을 다시 셈
+}
+
+function showBurninFlash() {
+  if (!burnin.el) return;
+  burnin.el.classList.add('on');
+  clearTimeout(burnin.timer);
+  burnin.timer = setTimeout(hideBurninFlash, 500 + BURNIN_FLASH_HOLD_MS);
+}
+
+function hideBurninFlash() {
+  clearTimeout(burnin.timer);
+  if (burnin.el) burnin.el.classList.remove('on');
+}
+
+// 매 프레임 (main.js의 draw())
+function updateBurnin() {
+  if (!intro) return;
+  if (!burnin.el) setupBurnin();
+  const waiting = onIntro() && !intro.wrap.classList.contains('started');
+  if (!waiting) { burnin.since = millis(); if (burnin.el.classList.contains('on')) hideBurninFlash(); return; }
+  const s = millis() / 1000;
+  intro.wrap.style.transform = `translate(${(BURNIN_DRIFT_PX * Math.sin(s / 41)).toFixed(1)}px, ${(BURNIN_DRIFT_PX * 0.8 * Math.sin(s / 59 + 1)).toFixed(1)}px)`;
+  if (millis() - burnin.since >= BURNIN_FLASH_EVERY_MS) { burnin.since = millis(); showBurninFlash(); }
+}
+
 function refreshIntroText() {
   intro.before.textContent = t('intro.before');
   intro.after.textContent = t('intro.after');
@@ -1337,6 +1380,17 @@ function drawVolumeAxis(L) {
   line(x - 6, y1, x + 6, y1);
   label(t('axis.loud'), x, y1 - 10, { size: VOLUME_AXIS.text, c: COLORS.mute, align: CENTER, valign: BOTTOM });
   label(t('axis.quiet'), x, y0 + 10, { size: VOLUME_AXIS.text, c: COLORS.mute, align: CENTER, valign: TOP });
+}
+
+// 검사 화면 왼쪽 위 'PART 1  1 / 8' 글자 자리 (main.js의 숨은 초기화). 손가락으로 누르기 쉽게 넉넉히
+function hitPartLabel(px, py) {
+  if (stageIndex(gs().currentStage) < 0 || !isTestStageShown()) return false;
+  const L = calculateUILayout();
+  return px >= 0 && px <= L.m + textW('PART 1   1 / 8', 18, 400, FONT.mono) + 24 && py >= 0 && py <= L.m + 40;
+}
+function isTestStageShown() {
+  const s = gs().currentStage;
+  return s !== 'RESULT' && s !== 'MUSIC';
 }
 
 let headerBottomY = 0; // 머리말(제목·자막)의 아래 끝 y. 그 아래에 놓아야 하는 표시가 자막과 겹치지 않게
