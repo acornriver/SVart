@@ -14,6 +14,8 @@
 const FEED_LOCAL_KEY = 'svart.feed.cache';
 
 let _feedCallbacks = null;
+let _feedGeneration = 0;
+let _mockTimer = null;
 let _unsubscribe = null;
 let _knownIds = new Set();     // 이미 처리한 ID
 let _initialDone = false;      // 첫 스냅샷 처리 여부
@@ -29,6 +31,11 @@ let _catchingUp = false;       // 끊겼다 복구되는 중: 다음 서버 스�
  * @param {{ onInitial, onArrive, onRemove, onCount }} callbacks
  */
 function startFeed(callbacks) {
+  stopFeed();
+  _knownIds.clear();
+  _initialDone = false;
+  _fromCacheSince = null;
+  _catchingUp = false;
   _feedCallbacks = callbacks;
 
   if (location.search.includes('mock=1')) {
@@ -40,6 +47,8 @@ function startFeed(callbacks) {
 }
 
 function stopFeed() {
+  _feedGeneration++;
+  if (_mockTimer) { clearInterval(_mockTimer); _mockTimer = null; }
   if (_unsubscribe) { _unsubscribe(); _unsubscribe = null; }
   if (_countTimer) { clearInterval(_countTimer); _countTimer = null; }
   if (_reconnectTimer) { clearTimeout(_reconnectTimer); _reconnectTimer = null; }
@@ -50,17 +59,30 @@ window.svartFeed = { startFeed, stopFeed };
 
 // ============ 실제 피드 ============
 
-async function _startReal() {
+function _feedActive(generation) {
+  return !!_feedCallbacks && generation === _feedGeneration;
+}
+
+async function _startReal(generation = _feedGeneration) {
   try {
     const { db } = await window._initFirebase();
-    _attachListener(db);
-    _startCountPoller(db);
-  } catch (e) {
-    console.warn('[feed] Firebase 초기화 실패:', e.message);
+    if (!_feedActive(generation)) return;
+    await _attachListener(db, generation);
+    if (_feedActive(generation)) _startCountPoller(db, generation);
+  } catch (error) {
+    _scheduleFeedRetry(error, generation);
   }
 }
 
-async function _attachListener(db) {
+function _scheduleFeedRetry(error, generation) {
+  if (!_feedActive(generation)) return;
+  console.warn('[feed] 연결 실패, 재시도 대기:', error.message);
+  if (_reconnectTimer) clearTimeout(_reconnectTimer);
+  _reconnectTimer = setTimeout(() => _startReal(generation), 5000);
+}
+
+async function _attachListener(db, generation = _feedGeneration) {
+  if (!_feedActive(generation)) return;
   if (_unsubscribe) { _unsubscribe(); _unsubscribe = null; }
   if (_initialDone) _catchingUp = true;
 
@@ -68,6 +90,7 @@ async function _attachListener(db) {
   const { collection, query, where, orderBy, limit, onSnapshot } =
     await import(`https://www.gstatic.com/firebasejs/${SDK}/firebase-firestore.js`);
 
+  if (!_feedActive(generation)) return;
   const cfg = window.CloudConfig;
   const q = query(
     collection(db, 'ears'),
@@ -77,13 +100,10 @@ async function _attachListener(db) {
   );
 
   _unsubscribe = onSnapshot(q, { includeMetadataChanges: true }, snap => {
-    _handleSnapshot(snap);
-  }, err => {
-    console.warn('[feed] 리스너 오류:', err.message);
-  });
+    if (_feedActive(generation)) _handleSnapshot(snap);
+  }, error => _scheduleFeedRetry(error, generation));
 
-  // 캐시 감시: fromCache가 오래 이어지면 재연결
-  _startCacheWatcher(db);
+  _startCacheWatcher(db, generation);
 }
 
 function _handleSnapshot(snap) {
@@ -174,19 +194,20 @@ function _toEar(docSnap) {
   };
 }
 
-function _startCacheWatcher(db) {
+function _startCacheWatcher(db, generation = _feedGeneration) {
   if (_reconnectTimer) clearTimeout(_reconnectTimer);
 
   const cfg = window.CloudConfig;
   const checkMs = cfg.FEED_CACHE_TIMEOUT_MS || 2 * 60 * 1000;
 
   function check() {
+    if (!_feedActive(generation)) return;
     const now = Date.now();
     if (_fromCacheSince && (now - _fromCacheSince > checkMs) && navigator.onLine) {
       _reconnectCount++;
       console.log('[feed] fromCache 초과 → 리스너 재연결 #' + _reconnectCount);
       _fromCacheSince = null;
-      _attachListener(db);
+      _attachListener(db, generation).catch(error => _scheduleFeedRetry(error, generation));
       return;
     }
     _reconnectTimer = setTimeout(check, 30000);
@@ -195,17 +216,20 @@ function _startCacheWatcher(db) {
   _reconnectTimer = setTimeout(check, 30000);
 }
 
-async function _startCountPoller(db) {
+async function _startCountPoller(db, generation = _feedGeneration) {
+  if (_countTimer) { clearInterval(_countTimer); _countTimer = null; }
   const cfg = window.CloudConfig;
   const interval = cfg.FEED_COUNT_INTERVAL_MS || 5 * 60 * 1000;
 
   async function countNow() {
+    if (!_feedActive(generation)) return;
     try {
       const SDK2 = window.FIREBASE_SDK_VERSION || '11.0.2';
     const { collection, query, where, getCountFromServer } =
         await import(`https://www.gstatic.com/firebasejs/${SDK2}/firebase-firestore.js`);
       const q = query(collection(db, 'ears'), where('hidden', '==', false));
       const snap = await getCountFromServer(q);
+      if (!_feedActive(generation)) return;
       _lastCount = snap.data().count;
       if (_feedCallbacks?.onCount) _feedCallbacks.onCount(_lastCount);
     } catch (e) {
@@ -215,6 +239,7 @@ async function _startCountPoller(db) {
   }
 
   await countNow();
+  if (!_feedActive(generation)) return;
   _countTimer = setInterval(countNow, interval);
 }
 
@@ -304,6 +329,7 @@ function _makeMockEar(i) {
 }
 
 function _startMock() {
+  const generation = _feedGeneration;
   const cfg = window.CloudConfig;
   const arriveMs = (() => {
     const m = /arrive=(\d+)/.exec(location.search);
@@ -315,11 +341,13 @@ function _startMock() {
   initial.forEach(e => _knownIds.add(e.earId));
 
   if (_feedCallbacks?.onInitial) _feedCallbacks.onInitial(initial);
-  if (_feedCallbacks?.onCount) _feedCallbacks.onCount(initial.length + Math.floor(Math.random() * 100));
+  _lastCount = initial.length + Math.floor(Math.random() * 100);
+  if (_feedCallbacks?.onCount) _feedCallbacks.onCount(_lastCount);
 
   // 가짜 도착
   let arriveIndex = initial.length;
-  setInterval(() => {
+  _mockTimer = setInterval(() => {
+    if (!_feedActive(generation)) return;
     const ear = _makeMockEar(arriveIndex++);
     ear.createdAt = Date.now();
     _knownIds.add(ear.earId);
