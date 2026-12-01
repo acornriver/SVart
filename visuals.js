@@ -43,6 +43,11 @@ const SLIME = { perSec: 14, lifeMs: 3200, speed: [18, 46], size: [2, 5] };
 const EAR_LIVE = { long: 2.6, short: 0.6, wiggle: 0.22 };
 const CRAWL_SCALE = 0.6;  // ⑦⑧ 기어가는 동안 몸 크기 배율 (Claude가 정함)
 const TAIL_CURL = { lift: 0.75, back: 0.12 };   // ② 꼬리 끝이 말려 올라가는 높이(R0 배율, 가장 올렸을 때)와 안쪽으로 말리는 정도 (Claude가 정함)
+// ②③ 빚는 동안 "지금 잘 만지고 있다"를 알리는 효과 (12/02 차민휘 님 시안 sketch(15).js, 수치는 시안 그대로).
+// 1) 그 부위가 소리에 맞춰 떨림(꼬리 = 저음, 굵고 느리게 / 머리 = 고음, 잘게) 2) 더듬이가 만지는 곳을 쳐다봄(꼬리 = 뒤로 젖힘, 머리 = 위로 뻗음)
+// 3) 끝에서 더 밀면 고무줄처럼 늘었다 돌아오고 끝에서 고리 4) 쓰는 방향 화살표만 켜짐 + 쓸기 시작한 모양을 옅은 점선 잔상으로. 값(dB)은 보이지 않음
+const SCULPT = { wobbleTail: 0.085, wobbleHead: 0.04, lookBack: 1.1, lookUp: 0.35, stretch: 0.16, ghostFadeMs: 1200, ringMs: 700, refR0: 95.6 };
+let sculpt = { stage: null, k: 0, low: 0, high: 0, stretch: 0, stretchV: 0, lookB: 0, lookU: 0, up: 0, down: 0, rings: [], ghost: null, dragging: false, hit: false };
 const SHELL_POP = { spring: 0.2, damp: 0.7 }; // ④ 혹이 튀어나오는 탄성 (Claude가 정함)
 // ⑦ 우세 귀 → 그쪽 더듬이의 움직임 (ref/7번_더듬이_시안.html 값 그대로, 사용자 지시 11/12). 껍질 모양은 바꾸지 않음
 // look: 두리번 정도, in/hold/out: 움찔해 들어가고·머물고·다시 나오는 시간(초), retract: 들어가는 비율, reach: 탐색하며 더 뻗는 양
@@ -223,6 +228,7 @@ function renderVisuals() {
   const L = calculateUILayout();
   if (!cur) cur = targetParams(L);
   smoothAll(L);
+  updateSculpt(stage);
 
   if (isIntroStage(stage)) {
     return;
@@ -245,6 +251,7 @@ function renderVisuals() {
     drawMusic(L);
   } else {
     drawGround(L);
+    drawSculptGhost();
     drawSnail(L);
     drawAdjustFeedback();
     drawHeader(L);
@@ -810,13 +817,15 @@ function bodyShape() {
   const cx = cur.cx + sendOffset() + listen.dir * R0 * 0.12 * listen.boost;
   const cy = cur.groundY - flatY;
 
-  const tailSigma = 0.32 + 0.2 * cur.tailG;
+  const tailG = cur.tailG + (sculpt.stage === 'PART1_LOW' ? sculpt.stretch : 0); // 끝에서 더 밀면 고무줄처럼 조금 더 (12/02)
+  const headG = cur.headG + (sculpt.stage === 'PART1_HIGH' ? sculpt.stretch : 0);
+  const tailSigma = 0.32 + 0.2 * tailG;
   // ② 저음을 올리면 꼬리 끝이 위로 말려 올라가고 내리면 바닥에 납작하게 (원우리 작가 제안 11/12: 머리처럼 위아래로 움직여야 위아래 쓸기가 자연스러움).
   // 예전에는 좌우로 길어지기만 해서 좌우로 끌어야 할 것처럼 보였음. 수치는 Claude가 정함
-  const tailLen = cur.tailF * R0 * (1.05 + 0.3 * cur.tailG);
-  const tailLift = cur.tailF * R0 * TAIL_CURL.lift * constrain((cur.tailG + 1) / 2, 0, 1);
-  const headSigma = 0.4 + 0.14 * cur.headG;
-  const headLen = cur.headF * R0 * (0.75 + 0.35 * cur.headG);
+  const tailLen = cur.tailF * R0 * (1.05 + 0.3 * tailG);
+  const tailLift = cur.tailF * R0 * TAIL_CURL.lift * constrain((tailG + 1) / 2, 0, 1.1);
+  const headSigma = 0.4 + 0.14 * headG;
+  const headLen = cur.headF * R0 * (0.75 + 0.35 * headG);
   // 결과 화면에서 소리를 들어보는 고개 까딱임
   const headNod = (listen.level * 0.08 + listen.boost * 0.14) * Math.sin(time * 4.4);
   const headAngle = HEAD_ANGLE - headNod;
@@ -847,7 +856,7 @@ function bodyShape() {
     y -= y / len * dent;
 
     if (y > flatY) y = flatY + (y - flatY) * 0.2;
-    return { x: cx + face * x, y: cy + y };
+    return { x: cx + face * x, y: cy + y, wt, wh }; // wt·wh: 꼬리·머리에 얼마나 속하는지 (②③ 떨림)
   };
 
   const pts = [];
@@ -1060,7 +1069,7 @@ function drawBody(ctx, shape) {
   const traced = shape.pts.map((p, i) => {
     const a = shape.pts[(i - 1 + n) % n], b = shape.pts[(i + 1) % n];
     const tx = b.x - a.x, ty = b.y - a.y, tl = Math.hypot(tx, ty) || 1;
-    const w = waveAt(i / n) * amp;
+    const w = waveAt(i / n) * amp + sculptWobble(p, i / n, shape.R0);
     return { x: p.x + (ty / tl) * w, y: p.y - (tx / tl) * w };
   });
   ctx.save();
@@ -1189,12 +1198,14 @@ function antennaStalks(shape) {
     antDom[side] = lerp(antDom[side], dom === side ? 1 : 0, 0.08);
     const k = antDom[side];
     const liveK = side === 'L' ? cur.antL : cur.antR, wig = side === 'L' ? cur.wigL : cur.wigR;
-    const len = len0 * liveK * (1 + (cs.len - 1) * k);
+    const lb = sculpt.lookB, lu = sculpt.lookU; // ②③ 만지는 곳을 쳐다봄 (12/02)
+    const len = len0 * liveK * (1 + (cs.len - 1) * k) * (1 + 0.28 * lu + 0.3 * lb);
     const knob = 1 + (cs.knob - 1) * k;
     const ex = cs.explore * k, ph = side === 'R' ? 0 : 2.3;
-    const el = (side === 'L' ? 1.12 : 0.92) + flick + 0.05 * Math.sin(time * 0.45 + ph) + ex * (0.28 * Math.sin(time * 0.55 + 0.4) + 0.08 * Math.sin(time * 1.1 + 2.1));
-    const az = lat * 0.42 + ex * 0.45 * Math.sin(time * 0.38 + 1.3);
-    const bow = 0.06 - ex * 0.05 * Math.cos(time * 0.55 + 0.4);
+    const el = (side === 'L' ? 1.12 : 0.92) + flick + 0.05 * Math.sin(time * 0.45 + ph) + ex * (0.28 * Math.sin(time * 0.55 + 0.4) + 0.08 * Math.sin(time * 1.1 + 2.1))
+      + lb * SCULPT.lookBack + lu * SCULPT.lookUp + lb * 0.06 * Math.sin(time * 2.2 + ph);
+    const az = (lat * 0.42 + ex * 0.45 * Math.sin(time * 0.38 + 1.3)) * (1 - 0.5 * lb);
+    const bow = 0.06 - ex * 0.05 * Math.cos(time * 0.55 + 0.4) + lb * 0.1;
     const baseX = -R0 * (side === 'L' ? 0.2 : 0.03), baseY = -R0 * (side === 'L' ? 0.08 : 0.03); // 뿌리는 머리 윤곽 바로 안쪽. 왼쪽(뒤)은 조금 뒤에서 나와 둘이 겹치지 않음
     const dir = [Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az)];
     const nrm = [-Math.sin(el) * Math.cos(az), Math.cos(el), -Math.sin(el) * Math.sin(az)];
@@ -1399,10 +1410,11 @@ function isTestStageShown() {
   return s !== 'RESULT' && s !== 'MUSIC';
 }
 
-// ②③ 쓸어서 조절하는 동안: 꼬리(또는 머리)를 빨갛게 밝히고 손가락 방향으로 ▲/▼ (12/01 작가 요청. 모양은 사용자 선택, 수치는 Claude)
+// ②③ 쓸어서 조절하는 동안: 꼬리(또는 머리)를 빨갛게 밝힘 (12/01 작가 요청). ▲/▼ 글자는 12/02 시안의 선 화살표(drawSculptMarks)로 바뀜
 function drawAdjustFeedback() {
   const gs = window.GlobalState, stage = gs.currentStage;
   if ((stage !== 'PART1_LOW' && stage !== 'PART1_HIGH') || !lastShape) return;
+  drawSculptMarks();
   const since = millis() - gs.part1.lastDragAt;
   const k = since < 150 ? 1 : constrain(1 - (since - 150) / 500, 0, 1);
   if (k <= 0) return;
@@ -1416,19 +1428,136 @@ function drawAdjustFeedback() {
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  let top = null, sumX = 0, n = 0;
   pts.forEach((p, i) => {
     const q = pts[(i + 1) % pts.length];
-    if (!inPart(p)) return;
-    sumX += p.x; n++;
-    if (!top || p.y < top.y) top = p;
-    if (inPart(q)) { ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
+    if (inPart(p) && inPart(q)) { ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
   });
   ctx.stroke();
   ctx.restore();
-  if (!n) return;
-  const up = (gs.part1.lastDragDir || 1) > 0;
-  label(up ? '▲' : '▼', sumX / n, top.y - 34, { family: FONT.mono, size: 34, c: COLORS.accent, a: 255 * k, align: CENTER });
+}
+
+// ②③ 상태: 이번 부위의 소리 세기, 끝에서 튕김(스프링), 더듬이 돌아봄, 방향 화살표, 잔상 (12/02 차민휘 님 시안)
+function updateSculpt(stage) {
+  const gs = window.GlobalState;
+  const on = (stage === 'PART1_LOW' || stage === 'PART1_HIGH') && !MemeFX.activeKey();
+  if (stage !== sculpt.stage) {
+    sculpt.stage = on ? stage : null;
+    sculpt.ghost = null; sculpt.rings = []; sculpt.stretch = 0; sculpt.stretchV = 0; sculpt.hit = false;
+  }
+  const dt = Math.min(deltaTime, 50) / 1000;
+  const dragging = on && typeof pointer !== 'undefined' && !!pointer && pointer.mode === 'drag';
+  if (dragging && !sculpt.dragging) {
+    gs.part1.overshoot = 0;
+    sculpt.hit = false;
+    if (lastShape) sculpt.ghost = { pts: lastShape.pts.map((p) => ({ x: p.x, y: p.y })), released: 0 };
+  }
+  if (!dragging && sculpt.dragging && sculpt.ghost) sculpt.ghost.released = millis();
+  sculpt.dragging = dragging;
+
+  sculpt.k = lerp(sculpt.k, on ? 1 : 0, 0.1);
+  const fft = gs.audioNodes.fft;
+  if (on && fft) {
+    fft.analyze();
+    sculpt.low = constrain(fft.getEnergy(20, 220) / 200, 0, 1.4);
+    sculpt.high = constrain(fft.getEnergy(4000, 14000) / 90, 0, 1.4);
+  }
+
+  const over = dragging ? (gs.part1.overshoot || 0) : 0;
+  if (dragging) {
+    sculpt.stretch = SCULPT.stretch * Math.tanh(over / 10 * 2.2); // 범위(±10 dB)를 시안의 ±1로
+    sculpt.stretchV = 0;
+    if (over && !sculpt.hit) { sculpt.hit = true; sculpt.rings.push(millis()); }
+    if (!over) sculpt.hit = false;
+  } else {
+    sculpt.stretchV += (-sculpt.stretch * 180 - sculpt.stretchV * 9) * dt;
+    sculpt.stretch += sculpt.stretchV * dt;
+    if (Math.abs(sculpt.stretch) < 1e-4 && Math.abs(sculpt.stretchV) < 1e-3) { sculpt.stretch = 0; sculpt.stretchV = 0; }
+  }
+  if (!on) { sculpt.stretch = 0; sculpt.stretchV = 0; }
+  const look = on ? (dragging ? 1 : 0.55) : 0;
+  sculpt.lookB = lerp(sculpt.lookB, stage === 'PART1_LOW' ? look : 0, 0.07);
+  sculpt.lookU = lerp(sculpt.lookU, stage === 'PART1_HIGH' ? look : 0, 0.07);
+  const dir = gs.part1.lastDragDir || 0;
+  sculpt.up = lerp(sculpt.up, dragging && dir > 0 ? 1 : 0, 0.2);
+  sculpt.down = lerp(sculpt.down, dragging && dir < 0 ? 1 : 0, 0.2);
+  sculpt.rings = sculpt.rings.filter((at) => millis() - at < SCULPT.ringMs);
+}
+
+// 몸 윤곽 한 점의 ②③ 떨림(바깥 법선 방향 px). 많이 올릴수록 크게, 소리가 셀수록 크게
+function sculptWobble(p, u, R0) {
+  if (!sculpt.stage || sculpt.k < 0.01 || p.wt === undefined) return 0;
+  const t = millis() / 1000;
+  if (sculpt.stage === 'PART1_LOW') {
+    const amp = 0.55 + 0.45 * (cur.tailG + 1);
+    return sculpt.k * p.wt * R0 * SCULPT.wobbleTail * amp * sculpt.low * Math.sin(u * TWO_PI * 9 - t * 9);
+  }
+  const amp = 0.55 + 0.45 * (cur.headG + 1);
+  return sculpt.k * p.wh * R0 * SCULPT.wobbleHead * amp * sculpt.high * (Math.sin(u * TWO_PI * 46 + t * 38) + 0.5 * Math.sin(u * TWO_PI * 83 - t * 51));
+}
+
+// 만지는 끝: 꼬리는 가장 왼쪽 점, 머리는 머리 끝
+function sculptTip(shape) {
+  if (sculpt.stage === 'PART1_HIGH') return shape.headTip;
+  let tip = shape.pts[0];
+  shape.pts.forEach((p) => { if (p.x < tip.x) tip = p; });
+  return tip;
+}
+
+// 쓸기 시작한 모양: 옅은 점선. 손을 떼면 1.2초에 걸쳐 사라짐 (몸 뒤에 그림)
+function drawSculptGhost() {
+  const g = sculpt.ghost;
+  if (!sculpt.stage || !g) return;
+  const a = g.released ? 0.32 * (1 - (millis() - g.released) / SCULPT.ghostFadeMs) : 0.32;
+  if (a <= 0) { sculpt.ghost = null; return; }
+  const ctx = drawingContext;
+  ctx.save();
+  ctx.setLineDash([4, 6]);
+  ctx.strokeStyle = rgba(COLORS.ink, a);
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  g.pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// 끝에 닿았을 때 퍼지는 고리 + 위/아래 선 화살표(쓰는 방향만 밝게)
+function drawSculptMarks() {
+  if (!sculpt.stage || !lastShape) return;
+  const ctx = drawingContext, R0 = lastShape.R0, s = R0 / SCULPT.refR0;
+  const tip = sculptTip(lastShape);
+  sculpt.rings.forEach((at) => {
+    const q = (millis() - at) / SCULPT.ringMs;
+    ctx.save();
+    ctx.strokeStyle = rgba(COLORS.accent, 0.8 * (1 - q));
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(tip.x, tip.y, R0 * (0.15 + 0.6 * q), 0, TWO_PI);
+    ctx.stroke();
+    ctx.restore();
+  });
+  if (inputLocked()) return;
+  const tail = sculpt.stage === 'PART1_LOW';
+  const ax = tip.x + (tail ? 24 : 96) * s, ay = tip.y - (tail ? 125 : 40) * s;
+  // 쉬는 동안 둘 다 보통 밝기, 처음 만지기 전에는 천천히 숨 쉬듯. 쓰는 동안 그 방향만 밝게
+  const idle = window.GlobalState.part1.hasMoved ? 0.65 : 0.5 + 0.5 * Math.sin(millis() / 360);
+  const glowUp = sculpt.dragging ? sculpt.up : Math.max(sculpt.up, idle), glowDown = sculpt.dragging ? sculpt.down : Math.max(sculpt.down, idle);
+  sculptArrow(ctx, ax, ay - 8, true, 0.3 + 0.7 * glowUp);
+  sculptArrow(ctx, ax, ay + 8, false, 0.3 + 0.7 * glowDown);
+}
+
+function sculptArrow(ctx, x, y, up, a) {
+  const d = up ? -1 : 1, tipY = y + d * 50;
+  ctx.save();
+  ctx.strokeStyle = rgba(COLORS.accent, a);
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x, tipY);
+  ctx.moveTo(x - 12, tipY - d * 12); ctx.lineTo(x, tipY); ctx.lineTo(x + 12, tipY - d * 12);
+  ctx.stroke();
+  ctx.restore();
 }
 
 // ⑧ 첫 음 → 두 번째 음 두 칸. 같은 높이에 두어 올라갔는지 내려갔는지는 드러내지 않음 (12/01 작가 요청 '평탄하게')
@@ -1550,7 +1679,7 @@ function drawGuides(L) {
   const hints = [];
 
   if (PART1_ADJUST[stage]) {
-    if (!gs.part1.hasMoved && !inputLocked()) {
+    if (!gs.part1.hasMoved && !inputLocked() && stage === 'PART1_VOLUME') { // ②③은 drawAdjustFeedback의 선 화살표 (12/02)
       const ax = stage === 'PART1_LOW' ? cur.cx - R0 * 1.6 : stage === 'PART1_HIGH' ? cur.cx + R0 * 1.4 : cur.cx;
       const top = cur.groundY - R0 * (stage === 'PART1_VOLUME' ? 1.9 : 1.5) - (stage === 'PART1_VOLUME' ? 56 : 0); // ①은 글자가 붙어 달팽이에 닿지 않게 조금 위로
       label('↑', ax, top - 34 + bob, { family: FONT.mono, size: 64, c: COLORS.accent, a: arrowA, align: CENTER });

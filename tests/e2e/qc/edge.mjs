@@ -89,6 +89,51 @@ if (mode === 'wonwoori') {
     }
     console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
   }
+} else if (mode === 'sculpt') {
+  // 12/02 차민휘 님 시안: ②③ 부위 떨림, 더듬이 돌아봄, 끝에서 고무줄 튕김 + 고리, 쓰는 방향 화살표, 시작 모양 잔상
+  for (const touch of [false, true]) {
+    const c = await launch(process.argv[2], { touch }); const tag = touch ? '터치' : '마우스', pre = touch ? 'touch-' : '';
+    await c.until("!!document.querySelector('.intro .title-btn')");
+    await c.tap({ x: c.w / 2, y: c.h / 2 });
+    await c.stage('PART1_VOLUME', 15000); await c.ready(); await c.drag(0, -150); await c.confirm();
+    for (const name of ['PART1_LOW', 'PART1_HIGH']) {
+      const low = name === 'PART1_LOW', key = low ? 'LOW' : 'HIGH';
+      await c.stage(name); await c.ready(); await sleep(1500);
+      if (!touch) await c.shot(`sculpt-${key}-idle`);
+      const idle = await c.ev('({ look: sculpt.lookB + sculpt.lookU, lookB: sculpt.lookB, lookU: sculpt.lookU, stage: sculpt.stage })');
+      note(idle.stage === name && (low ? idle.lookB > 0.4 && idle.lookU < 0.05 : idle.lookU > 0.4 && idle.lookB < 0.05), `${tag} ${name}: 쉬는 동안 더듬이가 ${low ? '뒤를' : '위를'} 반쯤 봄 (${JSON.stringify(idle)})`);
+      const o = { x: c.w / 2, y: c.h * 0.55 };
+      await c.down(o);
+      for (let k = 1; k <= 6; k++) { await c.move({ x: o.x, y: o.y - 12 * k }); await sleep(50); }
+      await sleep(500);
+      const mid = await c.ev('({ ghost: !!sculpt.ghost, drag: sculpt.dragging, up: sculpt.up, down: sculpt.down, look: sculpt.lookB + sculpt.lookU, wob: lastShape.pts.some(p => p.wt !== undefined) })');
+      if (!touch) await c.shot(`sculpt-${key}-drag-up`);
+      note(mid.ghost && mid.drag && mid.up > 0.8 && mid.down < 0.2 && mid.look > 0.8, `${tag} ${name}: 쓰는 동안 시작 모양 잔상, 위 화살표만 밝음, 더듬이가 쳐다봄 (${JSON.stringify(mid)})`);
+      // 끝까지 밀고 더 밀기
+      let y = o.y - 72;
+      for (let k = 0; k < 24; k++) { y -= 14; await c.move({ x: o.x, y: Math.max(4, y) }); await sleep(30); }
+      await sleep(60);
+      const end = await c.ev('({ v: adjustValue, over: GlobalState.part1.overshoot, stretch: sculpt.stretch, ring: sculpt.hit })');
+      if (!touch) await c.shot(`sculpt-${key}-stretch`);
+      note(end.v === 10 && end.over > 0 && end.stretch > 0.05 && end.ring, `${tag} ${name}: 끝에서 더 밀면 값은 +10에서 멈추고 몸이 늘어나며 고리 (${JSON.stringify(end)})`);
+      await c.up({ x: o.x, y: Math.max(4, y) }); await sleep(900);
+      const back = await c.ev('({ stretch: sculpt.stretch, ghost: !!sculpt.ghost, v: adjustValue })');
+      note(Math.abs(back.stretch) < 0.02 && back.v === 10, `${tag} ${name}: 손을 떼면 고무줄처럼 돌아옴 (${JSON.stringify(back)})`);
+      await sleep(600);
+      note(!(await c.ev('!!sculpt.ghost')), `${tag} ${name}: 잔상은 손을 떼고 1.2초 안에 사라짐`);
+      // 반대로 내리면 바로 값이 움직임 (죽은 구간 없음)
+      await c.down(o); await c.move({ x: o.x, y: o.y + 30 }); await sleep(50); await c.move({ x: o.x, y: o.y + 60 }); await sleep(300);
+      const dn = await c.ev('({ v: adjustValue, down: sculpt.down, over: GlobalState.part1.overshoot })');
+      if (!touch && low) await c.shot(`sculpt-${key}-drag-down`);
+      await c.up({ x: o.x, y: o.y + 60 }); await sleep(200);
+      note(dn.v < 10 && dn.down > 0.5 && dn.over === 0, `${tag} ${name}: 끝에서 반대로 쓸면 바로 값이 내려가고 아래 화살표가 밝음 (${JSON.stringify(dn)})`);
+      if (!(await c.ev('canConfirmAdjust()'))) await c.drag(0, -160);
+      await c.confirm();
+    }
+    await c.stage('PART1_REGISTER');
+    note(await c.ev('sculpt.stage === null && sculpt.lookB < 0.5'), `${tag}: ④로 넘어가면 효과가 꺼짐`);
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
 } else if (mode === 'burnin') {
   // 첫 화면 잔상 대책(12/01): 글자가 천천히 움직이고, 5분 방치마다 흰 화면 2초. 흰 화면을 눌러도 시작되지 않음
   for (const touch of [false, true]) {

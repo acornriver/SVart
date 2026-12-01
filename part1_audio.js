@@ -552,12 +552,16 @@ function dragAdjust(dyRatio) {
   const cfg = PART1_ADJUST[stage];
   if (!cfg) return;
 
-  const next = constrain(adjustValue + dyRatio * cfg.span, cfg.min, cfg.max);
+  const raw = adjustValue + dyRatio * cfg.span;
+  const next = constrain(raw, cfg.min, cfg.max);
+  // 끝에서 더 민 양(dB). 값은 멈추고 비주얼만 고무줄처럼 늘어남 (12/02 차민휘 님 시안). 반대로 밀면 바로 0이라 되돌릴 때 죽은 구간 없음
+  const over = raw - next, p1 = window.GlobalState.part1;
+  if (dyRatio) p1.overshoot = over && Math.sign(over) === Math.sign(p1.overshoot || over) ? (p1.overshoot || 0) + over : 0;
   movedPath += Math.abs(next - adjustValue);
   if (adjustFirstDragAt === null) adjustFirstDragAt = millis();
   adjustValue = next;
   window.GlobalState.part1.lastDragAt = millis(); // 비주얼: 달팽이를 누르는 손가락 자국
-  if (dyRatio) window.GlobalState.part1.lastDragDir = Math.sign(dyRatio); // 비주얼: ②③ 조절 중 ▲/▼ (12/01)
+  if (dyRatio) window.GlobalState.part1.lastDragDir = Math.sign(dyRatio); // 비주얼: ②③ 쓰는 방향 화살표 (12/02)
   voiceOnDrag(stage, dyRatio);
   applyAdjust(stage);
 }
