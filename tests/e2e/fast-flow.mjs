@@ -107,15 +107,12 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   await shot('fast-00-intro');
   await ev("document.querySelector('.intro .title-btn').click()");
   await stage('PART1_VOLUME');
-  await check('inputLocked() && voiceBusy()', 'Intro must lock gestures');
+  await check('!inputLocked() && voiceBusy()', 'Guide must allow gestures');
   const value = await ev('GlobalState.part1.control');
   await drag(0, -150);
-  await check(`GlobalState.part1.control === ${value}`, 'Swipe during guide changed the value');
+  await check(`GlobalState.part1.control !== ${value}`, 'Swipe during guide must change the value');
   await ready();
-  await hold();
-  await check("GlobalState.currentStage === 'PART1_VOLUME'", 'Hold before adjustment advanced the stage');
   await shot('fast-01-volume-ready');
-  await drag(0, -220);
   await confirm();
 
   for (const name of ['PART1_LOW', 'PART1_HIGH']) {
@@ -123,7 +120,8 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   }
   await stage('PART1_REGISTER');
   await ready();
-  await check('!GlobalState.part1.register.isAutoPlaying', 'Register guide unlocked before melody sequence ended');
+  await until('!GlobalState.part1.register.isAutoPlaying');
+  await ready();
   if(lang==='en') {
     await check("JSON.stringify(__fastFlow.voices.filter(x=>x.stage==='PART1_REGISTER').map(x=>x.id)) === JSON.stringify(['m4-1','m4-2','m4-4'])", 'Removed English replay guide still played');
     await check("['m4-3','4-4','4-7','4-8','5-3','5-6','5-8'].every(id=>voiceText(id)==='')", 'Removed English replay copy is still present');

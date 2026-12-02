@@ -49,7 +49,6 @@ const ADJUST_VOICE = {
   PART1_LOW: { intro: 'adjustLowIntro', confirm: 'adjustLowConfirm' },
   PART1_HIGH: { intro: 'adjustHighIntro', confirm: 'adjustHighConfirm' }
 };
-const CONFIRM_VOICE_QUIET_MS = 1500; // 손을 멈춘 뒤 소리를 듣는 시간. 쓰는 중이나 멈추자마자 말해서 비트가 줄어들지 않게 (Claude가 정한 임시값)
 const VOICE_DUCK = { gain: 0.25, down: 0.15, up: 0.5 }; // 말하는 동안 비트·녹음을 -12 dB로. Claude가 정한 임시값
 
 // 조절 단계 설정 (값 단위는 모두 dB). span: 화면 높이만큼 쓸었을 때 바뀌는 양
@@ -520,7 +519,7 @@ function updateAdjust(stage, dt) {
   const p1 = window.GlobalState.part1;
   stepElapsed += dt;
   p1.hasMoved = movedPath >= cfg.moveThreshold && stepElapsed >= MIN_STEP_SECONDS;
-  if (p1.hasMoved && !voiceCue.confirm && !voiceBusy() && millis() - p1.lastDragAt > CONFIRM_VOICE_QUIET_MS) {
+  if (p1.hasMoved && !voiceCue.confirm) {
     voiceCue.confirm = true;
     say(voicePlan(ADJUST_VOICE[stage].confirm));
   }
@@ -528,7 +527,7 @@ function updateAdjust(stage, dt) {
 
 // 확정 안내까지 다 들은 뒤에만 꾹으로 확정
 function canConfirmAdjust() {
-  return window.GlobalState.part1.hasMoved && !!voiceCue.confirm;
+  return window.GlobalState.part1.hasMoved && !!voiceCue.confirm && !voiceBusy();
 }
 
 /**
@@ -743,7 +742,6 @@ function startRegisterTrial() {
 
 async function introRegister() {
   const token = ++registerPlayToken;
-  lockInput();
   await say(voicePlan('registerIntro'));
   await registerCalibrated;
   if (token !== registerPlayToken) return;
@@ -776,7 +774,6 @@ async function tapRegisterCard(i) {
   const reg = window.GlobalState.part1.register;
   if (reg.isAutoPlaying) return;
 
-  hushVoice(); // 멜로디와 겹치지 않게
   reg.selectedCard = i;
   const token = ++registerPlayToken;
   reg.playingCard = i;

@@ -8,8 +8,8 @@
  * 음성을 꺼도 같은 시간 동안 자막이 나옵니다. ① 확정 후 고른 볼륨을 따르고, 말하는 동안 비트와 녹음을 줄입니다.
  * 크기는 검사 화면 오른쪽 위의 슬라이더로 관람객이 조절합니다 (차민휘 전달사항 11/06).
  *
- * 안내 잠금: 할 일을 알려 주는 동안(안내, 듣기만 하는 예시)에는 터치를 받지 않습니다 (차민휘 전달사항 11/06).
- * 잠긴 동안 시작한 터치는 풀린 뒤에도 무시하고, 풀린 뒤 새로 시작한 터치부터 반영합니다 (main.js).
+ * 안내 중에도 조절을 받으며, 음성과 자막은 대기열 순서대로 끝까지 재생합니다.
+ * 단계 확정은 안내가 끝난 뒤 받습니다. 입력 잠금은 장면 전환용입니다.
  */
 
 const VOICE_LEVEL_START = 0.8; // 제곱 게인 -3.9dB. 공통 출력 +6dB와 함께 기존 기본값보다 약 10dB 크게.
@@ -24,9 +24,8 @@ let voiceBus = null;
 let voiceSrc = null;
 let voiceQueue = [];
 let voiceNow = null;   // 지금 말하는 줄의 번호
-let voiceRun = 0;      // say()·hushVoice()마다 늘어남 (늦게 도는 타이머 무시용)
+let voiceRun = 0;      // hushVoice()마다 늘어남 (늦게 도는 타이머 무시용)
 let voiceTimer = null;
-let voiceDone = null;  // 지금 say()의 Promise
 let inputFreeAt = 0;   // 이 시각(millis)까지 터치를 받지 않음
 
 /**
@@ -103,26 +102,24 @@ function getVoiceBus() {
 }
 
 /**
- * 하던 안내를 끊고 ids를 차례로 말함. 끝까지 말하면 true, 도중에 끊기면 false
+ * ids를 안내 대기열에 추가. 끝까지 말하면 true, 단계 이동으로 취소되면 false
  */
 function say(ids) {
-  hushVoice();
-  voiceQueue = ids.filter(id => voiceText(id).trim()); // removed guides play neither audio nor a blank subtitle timer
-  const run = voiceRun;
-  return new Promise((resolve) => {
-    voiceDone = resolve;
-    nextVoiceLine(run);
+  const lines = ids.filter(id => voiceText(id).trim());
+  return new Promise(resolve => {
+    voiceQueue.push(...lines, resolve);
+    if (voiceNow === null) nextVoiceLine(voiceRun);
   });
 }
 
 function nextVoiceLine(run) {
   if (run !== voiceRun) return;
   stopVoiceSource();
-  const id = voiceQueue.shift();
+  let id = voiceQueue.shift();
+  while (typeof id === 'function') { id(true); id = voiceQueue.shift(); }
   if (!id) {
     voiceNow = null;
     setVoiceDuck(false);
-    settleVoice(true);
     return;
   }
   voiceNow = id;
@@ -145,22 +142,16 @@ function stopVoiceSource() {
   voiceSrc = null;
 }
 
-function settleVoice(finished) {
-  const done = voiceDone;
-  voiceDone = null;
-  if (done) done(finished);
-}
-
-// 안내를 바로 끊음 (단계를 옮기거나 관람객이 먼저 조작했을 때)
+// 안내를 바로 끊음 (단계 이동·관람객 초기화 때)
 function hushVoice() {
   HearingCodeVoice.stop();
   voiceRun++;
   clearTimeout(voiceTimer);
   stopVoiceSource();
+  voiceQueue.forEach(item => { if (typeof item === 'function') item(false); });
   voiceQueue = [];
   voiceNow = null;
   setVoiceDuck(false);
-  settleVoice(false);
 }
 
 function voiceBusy() {
@@ -179,29 +170,9 @@ function inputLocked() {
   return millis() < inputFreeAt;
 }
 
-// 할 일을 알려 주는 안내: 끝나고 INPUT_UNLOCK_MS 뒤까지 터치를 받지 않음. 톡으로 넘겼으면 바로 풂
-let voiceSkipped = false;
-async function sayGuide(ids) {
-  lockInput();
-  voiceSkipped = false;
-  const finished = await say(ids);
-  if (finished) unlockInput(voiceSkipped ? VOICE_SKIP_UNLOCK_MS : INPUT_UNLOCK_MS);
-  return finished;
-}
-
-// 안내 중 화면 톡 = 지금 대사를 끊고 다음 대사로 (12/01 원우리 작가 요청 '게임처럼 넘기기', 사용자 선택).
-// 검사 화면(①~⑧)의 밈 안내만. 코드 읽기·검사음·예시음은 넘기지 않음 (main.js의 pointerDown)
-const VOICE_SKIP_UNLOCK_MS = 150;
-function canSkipVoice() {
-  const stage = window.GlobalState.currentStage;
-  // 터치를 막는 안내일 때만. 조작 중에 나오는 반응 대사는 넘기지 않고 손가락을 그대로 조작으로 받음
-  return voiceNow !== null && inputLocked() && stageIndex(stage) >= 0 && !isResultStage(stage);
-}
-function skipVoiceLine() {
-  if (voiceNow === null) return;
-  voiceSkipped = true;
-  clearTimeout(voiceTimer);
-  nextVoiceLine(voiceRun);
+// 안내 음성은 조작을 잠그지 않으며, 확정은 voiceBusy()로 안내 완료를 기다림.
+function sayGuide(ids) {
+  return say(ids);
 }
 
 // 지금 말하는 줄의 자막

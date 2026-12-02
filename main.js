@@ -218,7 +218,6 @@ function pointerDown(px, py) {
     setVoiceLevel(voiceSliderLevelAt(px));
     return;
   }
-  if (canSkipVoice()) { skipVoiceLine(); return; } // 안내 중 톡 = 다음 대사 (그 손가락은 조작으로 치지 않음)
   if (inputLocked()) return;
 
   // ⑤ 누른 시각이 답이라 손가락이 닿는 순간 바로 처리

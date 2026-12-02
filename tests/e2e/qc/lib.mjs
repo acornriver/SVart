@@ -110,6 +110,7 @@ export async function visitor(c, hooks = {}, { send = true } = {}) {
     await c.stage(name); await c.ready(); await hook(name); if (await c.ev(`GlobalState.currentStage !== '${name}'`)) continue; await c.drag(0, -200 + Math.random() * 380); if (!(await c.ev('canConfirmAdjust()'))) await c.drag(0, -160); await c.confirm();
   }
   await c.stage('PART1_REGISTER'); await c.ready(); await hook('PART1_REGISTER');
+  await c.until('!GlobalState.part1.register.isAutoPlaying'); await c.ready();
   await c.tap((await c.targets()).spots[Math.floor(Math.random() * 3)]);
   await c.until('GlobalState.part1.register.playingCard < 0'); await c.confirm();
   await c.stage('PART2_SENSITIVITY'); await c.ready(); await hook('PART2_SENSITIVITY'); await c.drag(120 + Math.random() * 200, 0); await c.confirm();

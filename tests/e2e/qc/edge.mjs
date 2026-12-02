@@ -48,13 +48,11 @@ if (mode === 'wonwoori') {
     await c.stage('PART1_VOLUME', 15000); await c.ready(); await c.drag(0, -150); await c.confirm();
     for (const name of ['PART1_LOW', 'PART1_HIGH']) {
       await c.stage(name);
-      if (name === 'PART1_LOW') { // 안내 중 톡 = 다음 대사, 마지막을 넘기면 바로 조작 (12/01)
+      if (name === 'PART1_LOW') {
         await c.until('voiceNow !== null', 8000);
-        const ids = [await c.ev('voiceNow')], v0 = await c.ev('adjustValue');
-        await sleep(200); const hint = await c.ev('canSkipVoice()');
-        for (let k = 0; k < 8 && await c.ev('voiceNow !== null'); k++) { await c.tap({ x: c.w / 2, y: c.h * 0.6 }); await sleep(120); ids.push(await c.ev('voiceNow')); }
-        await sleep(250);
-        note(hint && ids.length > 1 && await c.ev('!voiceBusy() && !inputLocked()') && v0 === await c.ev('adjustValue'), `${tag}: 안내 중 톡으로 대사 넘기기 (${ids.join(' → ')}), 넘긴 톡은 조작으로 안 침, 끝나면 바로 조작 가능`);
+        const run = await c.ev('voiceRun');
+        await c.tap({x:c.w/2,y:c.h*.6});
+        note(await c.ev(`voiceRun === ${run} && !inputLocked()`), `${tag}: 안내 중 터치로 음성 취소·입력 잠금 없음`);
       }
       await c.ready();
       note(!await c.ev('voiceSliderShown()') && !await c.ev(`hitVoiceSlider(${c.w - 120}, 60)`), `${tag} ${name}: 안내 음량 노브 없음`);

@@ -614,14 +614,17 @@ function beginPart2Stage(stage) {
   p2.spin = 0;
   p2.frozenU = null;
   prepareCenter().catch(() => {}); // ⑥ 소리를 미리 읽어 둠
-  part2Intro(PART2_TESTS[stage]);
+  if (stage === 'PART2_SENSITIVITY' || stage === 'PART2_CENTER') {
+    p2.trial = p2.logic.next();
+    part2Present(p2.trial);
+    say(voicePlan(PART2_TESTS[stage].voice));
+  } else part2Intro(PART2_TESTS[stage]);
 }
 
 // 새 한/영 지시문: 시작 안내 → 1초 뒤 첫 시행 (⑦⑧ 예시 없음)
 async function part2Intro(test) {
   const p2 = part2State();
   const tok = p2.token;
-  lockInput();
   await say(voicePlan(test.voice));
   if (tok !== p2.token) return;
   part2Later(P2_TIMING.leadMs, () => {
@@ -688,6 +691,8 @@ function part2Present(tr) {
   const v = p2Play(tr._buf);
   v.onEnd = () => {
     if (tok !== p2.token) return;
+    p2.roll = 0;
+    p2.moved = 0;
     p2.phase = 'answer';
     p2.answerAt = millis();
   };
@@ -780,7 +785,7 @@ function isPart2Playing() {
 function updatePart2() {
   const p2 = part2State();
   if (window.GlobalState.currentStage !== 'PART2_SENSITIVITY' || p2.phase !== 'adjusting') return;
-  if (p2.moved >= PART2_MOVE_THRESHOLD && !p2.confirmGuide && !voiceBusy() && millis() - p2.lastDragAt > CONFIRM_VOICE_QUIET_MS) {
+  if (p2.moved >= PART2_MOVE_THRESHOLD && !p2.confirmGuide) {
     p2.confirmGuide = true;
     say(voicePlan('sensitivityConfirm'));
   }
@@ -818,7 +823,7 @@ function dragRoll(dxRatio) {
     return;
   }
   if (stage === 'PART2_EAR' || stage === 'PART2_PITCH') {
-    if (p2.phase !== 'answer') return;
+    if (!['lead', 'playing', 'answer'].includes(p2.phase)) return;
     // 끝에 닿은 채로 더 미는 것도 고르려는 동작으로 셈
     p2.moved += Math.abs(dxRatio * PART2_ROLL_SPAN);
     p2.roll = constrain(p2.roll + dxRatio * PART2_ROLL_SPAN, -1, 1);
@@ -853,6 +858,7 @@ function rollSide(roll) {
 }
 
 function canConfirmPart2() {
+  if (voiceBusy()) return false;
   const p2 = part2State();
   const stage = window.GlobalState.currentStage;
   if (stage === 'PART2_SENSITIVITY') return p2.phase === 'adjusting' && p2.moved >= PART2_MOVE_THRESHOLD && !!p2.confirmGuide;

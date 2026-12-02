@@ -257,8 +257,7 @@ function renderVisuals() {
     drawHeader(L);
     drawPitchTones(L);
     drawGuides(L);
-    drawSkipHint(L);
-  }
+    }
   drawHoldRing();
   drawConfirmFx();
   drawFlash();
@@ -689,7 +688,7 @@ function crawlTravel(L, R0) {
 
 function smoothAll(L) {
   const tp = targetParams(L);
-  const k = 0.1;
+  const k = 1 - Math.exp(-Math.min(deltaTime, 100) / 45);
   const stage = window.GlobalState.currentStage;
   const crawlStage = stage === 'PART2_SENSITIVITY' || stage === 'PART2_EAR' || stage === 'PART2_PITCH' || stage === 'MUSIC';
   // 이동 방향과 무관하게 머리·더듬이는 항상 오른쪽 (사용자 확정 2026-11-09).
@@ -1561,12 +1560,6 @@ function sculptArrow(ctx, x, y, up, a) {
 }
 
 // ⑧ 첫 음 → 두 번째 음 두 칸. 같은 높이에 두어 올라갔는지 내려갔는지는 드러내지 않음 (12/01 작가 요청 '평탄하게')
-// 안내 중: 오른쪽 아래 작게 '톡 하면 넘기기 ▶'
-function drawSkipHint(L) {
-  if (typeof canSkipVoice !== 'function' || !canSkipVoice()) return;
-  label(t('voice.skip'), width - L.m, height - L.m * 0.6, { size: 17, weight: 500, c: COLORS.mute, a: 200 + 55 * Math.sin(millis() / 400), align: RIGHT, valign: BOTTOM });
-}
-
 function drawPitchTones(L) {
   const s = typeof part2PitchTones === 'function' ? part2PitchTones() : null;
   if (!s) return;
@@ -1610,15 +1603,6 @@ function drawHeader(L) {
   subtitleRows.forEach((s, k) => label(s, L.m, subtitleY + k * subtitleLineH, { size: subtitleSize, weight: 500, valign: TOP }));
   headerBottomY = subtitleY + subtitleRows.length * subtitleLineH;
 
-  // 디버그 값 (프로토타입용)
-  const p = gs.userEQProfile;
-  const debug = {
-    PART1_VOLUME: `vol ${p.masterVolume.toFixed(2)}`,
-    PART1_LOW: `low ${fmtDb(p.lowShelf.gain)}dB`,
-    PART1_HIGH: `high ${fmtDb(p.highShelf.gain)}dB`,
-    PART2_SENSITIVITY: gs.part2.phase // ⑥은 각도를 보여 주면 답이 드러나서 숫자 없음
-  }[stage];
-  if (debug) label(debug, width - L.m, L.m + 48, { family: FONT.mono, size: 9, c: COLORS.mute, a: 160, align: RIGHT, valign: TOP });
   drawVoiceSlider();
 }
 
