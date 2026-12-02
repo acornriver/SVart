@@ -29,9 +29,9 @@ if (mode === 'wonwoori') {
     MUSIC: async () => {
       await c.tap((await c.targets()).tracks[0]); await sleep(1500);
       note(await c.ev(`activeSourceKey === 'wonwoori' && tourAudio && !tourAudio.ended && tourAudio.source.buffer === sampleSources.wonwoori.buffer && wonwoori.az === ${want}`), '감상 원우리 칸에서 그 방향 파일이 울림');
-      // 12/02 작가 요청: 다른 곡보다 +6 dB, '원래 소리' = 정면 원본
+      // 12/02 작가 요청: 다른 곡보다 +4 dB(사용자 선택), '원래 소리' = 정면 원본
       const boost = await c.ev("(() => { const b = wonwoori.base.buffer; return sampleLevels.wonwoori * measureLoudness(bufferChannels(b), b.sampleRate).kRms / LOUD_TARGET; })()");
-      note(boost > 1.88 && boost < 2.0, `원우리 크기 기준 대비 +${(20 * Math.log10(boost)).toFixed(1)} dB (목표 +6, 꼭대기 한도로 +5.5 이상)`);
+      note(Math.abs(20 * Math.log10(boost) - 4) < 0.1, `원우리 크기 기준 대비 +${(20 * Math.log10(boost)).toFixed(1)} dB (목표 +4)`);
       if (want !== 0) {
         note(await c.ev('!!tourAudio.orig && tourAudio.orig.source.buffer === wonwoori.base.buffer'), '방향 파일과 정면 원본을 함께 재생');
         await c.ev('setResultEqMix(0)'); await sleep(400);

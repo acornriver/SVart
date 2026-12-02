@@ -15,7 +15,7 @@
 // spectrum은 음량 보정용 대략적 기울기. 버튼 글자는 copy.js의 labelKey, 작가 곡은 그 아래 작게 곡 제목(titleKey)
 const TOUR_PLACES = [
   // 원우리: 12/01 작가 곡 적용. 소리는 ⑥ 방향별 바이노럴(wonwooriFile), 영상은 아직 없어 임시 영상 유지 (사용자 선택)
-  { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/wonwoori/az000.m4a', video: './media/video/water-road.mp4', spectrum: 'pink', gainDb: 6 }, // 12/02 작가 요청: 다른 곡보다 6 dB 크게 (꼭대기 한도로 실제 +5.6 dB)
+  { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/wonwoori/az000.m4a', video: './media/video/water-road.mp4', spectrum: 'pink', gainDb: 4 }, // 12/02 작가 요청으로 키움. +6 dB는 ① 최대에서 피크 보호기 펌핑이 있어 +4 dB로 (사용자 선택)
   // 쿠빈·콜라보: 12/02 작가 곡·영상 적용(원본 render/felix-2026-12-01, 변환 scripts/prepare-felix.sh).
   // 영상은 곡과 같은 길이의 스펙트로그램이라 곡 재생 시간에 맞춰 돌고(syncVideo), 흑백·대비 필터 없이 보임(artistVideo) (Claude가 정함)
   { labelKey: 'artist.felix',         titleKey: 'track.felix',    key: 'felix',    audio: './media/audio/felix.m4a',      video: './media/video/felix.mp4',  spectrum: 'pink', syncVideo: true },
@@ -175,11 +175,14 @@ function stopTourAudio() {
 }
 
 // 원우리 곡: 슬라이더 '원래 소리' 쪽은 ⑥과 상관없이 정면 원본(az000), '내 귀' 쪽은 ⑥ 방향 파일 (12/02 작가 확정).
-// 두 파일을 같은 시점에 함께 재생하고 슬라이더 위치로 같은 파워 크로스페이드. 정면이면(az000) 한 파일만
+// 두 파일을 같은 시점에 함께 재생하고 슬라이더 위치로 크로스페이드. 정면이면(az000) 한 파일만.
+// 두 파일은 같은 곡이라 서로 많이 닮아서, 같은 파워(sin/cos) 곡선이면 가운데가 약 2 dB 커짐.
+// sin/cos의 1.75제곱이면 슬라이더 어디에서도 양 끝과 ±0.5 dB 안 (az090·180·270 실측, 12/02 Claude가 정함)
+const TOUR_XFADE_EXP = 1.75;
 function tourMixGains(level) {
   const p1 = window.GlobalState.part1;
   const mix = typeof p1.eqMix === 'number' ? p1.eqMix : (p1.isBypassed ? 0 : 1);
-  return { mine: level * Math.sin(mix * Math.PI / 2), orig: level * Math.cos(mix * Math.PI / 2) };
+  return { mine: level * Math.pow(Math.sin(mix * Math.PI / 2), TOUR_XFADE_EXP), orig: level * Math.pow(Math.cos(mix * Math.PI / 2), TOUR_XFADE_EXP) };
 }
 function applyTourMix() {
   if (!tourAudio || !tourAudio.orig) return;

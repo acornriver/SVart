@@ -3,14 +3,14 @@
 # 원본: render/wonwoori-2026-11-30/binaural_72 (git 밖, 72개 · 5° 간격). 앱은 ⑥ 해상도와 같은 10° 간격 36개만 씀(사용자 선택).
 # 1) 되풀이 이음매: 원곡 길이(8,996,974 표본) 뒤 울림 꼬리 1.5 s(72,000 표본)를 처음에 겹쳐 더함 (README 권고)
 # 2) 작가님 Max 패치처럼 리미터(−1 dBFS, limi~ 대신 ffmpeg alimiter)로 꼭대기(약 +6 dBFS)를 누른 뒤 GAIN_DB만큼 낮춤 (12/02 작가 요청 '원본처럼 충분히 크게').
-#    36개 모두 같은 설정이라 방향끼리 크기 차이는 그대로. 앱이 곡 크기를 맞춘 뒤 tour.js의 gainDb(+6)를 더함
+#    36개 모두 같은 설정이라 방향끼리 크기 차이는 그대로. 앱이 곡 크기를 맞춘 뒤 tour.js의 gainDb(+4)를 더함
 # 3) AAC 256 kb/s, 48 kHz 스테레오 → media/audio/wonwoori/az000.m4a …
 set -e
 cd "${0:A:h}/.."
 SRC=render/wonwoori-2026-11-30/binaural_72
 OUT=media/audio/wonwoori
 GAIN_DB=-2
-LIMIT=0.8     # −1.9 dBFS: 패치(−1 dB)보다 0.9 dB 깊게. AAC 꼭대기가 앱 한도(−3 dBFS)에 걸려 실제로는 +5.6 dB (Claude가 정함)
+LIMIT=0.8     # −1.9 dBFS: 패치(−1 dB)보다 0.9 dB 깊게. (Claude가 정함)
 BODY=8996974
 mkdir -p $OUT
 for az in $(seq 0 10 350); do
