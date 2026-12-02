@@ -52,9 +52,10 @@
 - 손짓 해석은 `main.js`의 `pointerDown / pointerMove / pointerUp / updateHold`, 달팽이 판정은 `visuals.js`의 `hitSnail / hitAntenna / registerSpotAt`입니다.
 
 ### 1-3. 음성 안내와 자막
-- 지금 쓰는 안내는 **밈 안내**입니다. `voiceMemesound.js`가 대사·순서·경로를 관리하고, 파일은 `media/voice/memesound/m<번호>.mp3`(한국어 32개)와 `media/voice/memesound/en/`(영어 32개, 11/22 `m9-8` 추가)입니다. 보존용 파일과 현재 안내 순서에서 제외된 파일도 포함하며 실제 재생 순서는 `VOICE_PLANS`가 정합니다. 약 −27 LUFS.
+- 지금 쓰는 안내는 **밈 안내**입니다. `voiceMemesound.js`가 대사·순서·경로를 관리하고, 파일은 `media/voice/memesound/m<번호>.mp3`(한국어 43개)와 `media/voice/memesound/en/`(영어 43개, 11/22 `m9-8`, 12/02 동물 제목 `m9-a01~a11` 추가)입니다. 보존용 파일과 현재 안내 순서에서 제외된 파일도 포함하며 실제 재생 순서는 `VOICE_PLANS`가 정합니다. 약 −27 LUFS.
 - **③·⑤ 속삭임**: 11/20에 다시 녹음한 `w_re-1_01/2_01`을 `m3-1`의 한/영 첫 문장에, `w_re-3_01/4_01`을 `m5-1`의 한/영 첫 문장에 씁니다(11/17 `w_re-1~4`는 어울리지 않아 교체). 뒤의 조작 안내는 기존 녹음을 이어 붙였고, 원본·체크섬은 `source/voice/memesound/update-2026-11-20/`, 구간·보정량은 한/영 `segments.json`에 있습니다.
 - **⑤ 끝 `m5-5`**(11/20): 화난 음성으로 바꾸며 빠졌던 앞 문장(`add_01`/`add_02`)을 되살려 11/12의 화난 끝말(`a-3`/`a-4`) 앞에 붙였습니다(사용자 선택). 자막은 한국어 '어? 소리를 듣는 사이에 화면 속 선이 돌돌 감겼어욕!', 영어는 전달 문장 'Oh! While you were listening, the line on the screen curled up!'(녹음 끝말 'All curled up, yup!'과 조금 다름, 사용자 선택).
+- **동물 제목 녹음**(12/02 차민휘 님, `k_a_01~11`·`e_a_01~11`): 분석 화면에서 동물 제목이 떠오를 때(목록 시작 0.42초 뒤) '○○ 달팽이예요!' / 'You're a(n) ○○ Snail!'을 재생합니다(`m9-a01~a11` = `cloud/snailAnimal.js`의 `LIST` 순서, `voiceMemesound.js`의 `animalVoiceId`). 원본·체크섬 `source/voice/memesound/update-2026-12-02/`·`en/update-2026-12-02/`, 클립별 −27 LUFS. 녹음 기준으로 영어 화면 제목도 모음 앞 `an`(You're an Owl Snail!)으로 고침.
 - 원본 FLAC·지시문 PDF·분할표는 `source/voice/memesound/`, 재생성은 `python3 scripts/split-memesound.py [--lang en] [--verify-only]`입니다.
 - `copy.js`의 옛 번호 자막 `VOICE_COPY`는 일부 화면 안내 문구로 계속 씁니다.
 - 말하는 동안 위에 자막이 나오고 비트·녹음을 줄입니다. 음성을 꺼도 자막은 같은 시간 나옵니다.
@@ -333,6 +334,8 @@ node tests/e2e/stall.mjs /tmp/svart-stall
 - **12/02 (6차)** 아이패드 사진 제보로 ⑧ 두 칸을 달팽이 아래로(사용자 지시), 이름은 칸 옆 한 줄. 미니 5 화면 점검(768·704, 한/영: ①④⑦⑧·분석·감상·QR)에서 겹침은 이것뿐이었고, QR 화면 '1분 후 처음으로' 문구를 5분으로 고침. 제보 사진에는 12/02에 없앤 '톡 하면 넘기기'가 보여 아이패드가 예전 판을 띄우고 있었음(새로고침 필요).
 
 - **12/02 (7차)** 오디오 점검(사용자 요청, 실제 믹스 그래프): 106개 렌더 트루피크 최대 −2.7 dBTP. 감상 크기 원우리 약 −17 LUFS, 나머지 −22.5 ~ −23.4. 원래 소리 ↔ 내 귀 크로스페이드가 같은 파워 곡선이면 가운데가 약 +2 dB라 sin/cos의 1.75제곱으로 바꿈(`TOUR_XFADE_EXP`, 슬라이더 전 구간 ±0.5 dB, Claude가 정함). ①을 최대(0 dB)로 고르면 원우리 센 구간에서 공통 피크 보호기가 눌러 펌핑이 생겨 원우리를 +6 → +4 dB로 낮춤(사용자 선택). 곡 전체 중 4 dB 넘게 눌리는 비율 16.1% → 8.2%, ① −3 dB면 2 dB 넘음 3%, −6 dB면 거의 없음. 공유 문서 `docs/artist-feedback-update-2026-12-02.html`.
+
+- **12/02 (8차)** 차민휘 님 동물 제목 녹음 22개(한/영 11개씩) 반영: 분석 화면 동물 제목과 함께 재생, 클립별 −27 LUFS(한/영 43개 음량·피크 검사 통과). 작가 지적으로 영어 제목 관사 수정('You're a Owl' → 'You're an Owl', 녹음 기준 우선, 사용자 지시)과 다람쥐 소개 'at the treetops' → 'in the treetops'(Claude가 정함). `cloud/snailAnimal.js`를 타워에 동기화, 결과 문구 안내 문서 재생성. 새 검사 `edge.mjs animalvoice`, 빠른 flow의 결과 안내 순서 기대값 갱신. 한/영 빠른 flow·stall·결과 문구·타워 테스트 3개 통과. 헤드폰 청취 미확인.
 
 ## 12/02 전시 연결 복구 QC (Codex)
 
