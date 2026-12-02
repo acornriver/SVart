@@ -16,8 +16,9 @@
 const TOUR_PLACES = [
   // 원우리: 12/01 작가 곡 적용. 소리는 ⑥ 방향별 바이노럴(wonwooriFile), 영상은 아직 없어 임시 영상 유지 (사용자 선택)
   { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/wonwoori/az000.m4a', video: './media/video/water-road.mp4', spectrum: 'pink' },
-  { labelKey: 'artist.felix',         titleKey: 'track.felix',    key: 'felix',    audio: './media/audio/car.m4a',        video: './media/video/car.mp4',        spectrum: 'pink' },  // 임시: 차
-  { labelKey: 'artist.collaboration', titleKey: 'track.collab',   key: 'collab',   audio: './media/audio/walk-stair.m4a', video: './media/video/walk-stair.mp4', spectrum: 'pink' },  // 임시: 계단 걷기
+  // 쿠빈·콜라보: 12/02 작가 곡 적용(원본 render/felix-2026-12-01, 변환 scripts/prepare-felix.sh). 영상은 아직 없어 임시 영상 유지 (Claude가 정함, 원우리와 같은 방식)
+  { labelKey: 'artist.felix',         titleKey: 'track.felix',    key: 'felix',    audio: './media/audio/felix.m4a',      video: './media/video/car.mp4',        spectrum: 'pink' },  // 영상 임시: 차
+  { labelKey: 'artist.collaboration', titleKey: 'track.collab',   key: 'collab',   audio: './media/audio/collab.m4a',     video: './media/video/walk-stair.mp4', spectrum: 'pink' },  // 영상 임시: 계단 걷기
   { labelKey: 'place.water',    key: 'water',    audio: './media/audio/water.m4a',    video: './media/video/water.mp4',    spectrum: 'pink' },  // 당현천 물소리
   { labelKey: 'place.train-go', key: 'train-go', audio: './media/audio/train-go.m4a', video: './media/video/train-go.mp4', spectrum: 'brown' }, // 중계역 지하철
   { labelKey: 'place.car-move', key: 'car-move', audio: './media/audio/car-move.m4a', video: './media/video/car-move.mp4', spectrum: 'pink' }   // 북서울미술관 앞 지나가는 차
