@@ -28,8 +28,7 @@ if (mode === 'wonwoori') {
     },
     MUSIC: async () => {
       await c.tap((await c.targets()).tracks[0]); await sleep(1500);
-      note(await c.ev(`activeSourceKey === 'wonwoori' && sampleSources.wonwoori.isPlaying() && wonwoori.az === ${want}`), '감상 원우리 칸에서 그 방향 파일이 울림');
-      await c.ev('GlobalState.tour.quietAt = millis() + 60000');
+      note(await c.ev(`activeSourceKey === 'wonwoori' && tourAudio && !tourAudio.ended && tourAudio.source.buffer === sampleSources.wonwoori.buffer && wonwoori.az === ${want}`), '감상 원우리 칸에서 그 방향 파일이 울림');
       throw new Stop();
     } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
   await c.ev('restartFlow()'); await sleep(800);
@@ -186,7 +185,13 @@ if (mode === 'wonwoori') {
     const hooks = { [s]: async () => {
       if (s === 'MUSIC') { await c.tap((await c.targets()).tracks[4]); await sleep(300); }
       if (s === 'PART2_EAR') { const o = { x: c.w / 2, y: c.h * 0.45 }; await c.down(o); await c.move({ x: o.x + 80, y: o.y }); await c.up({ x: o.x + 80, y: o.y }); } // 덜 민 채로 떠남
-      await c.ev('lastActivity -= (IDLE_RESET_SECONDS + 1) * 1000'); await c.stage('INIT', 3000); throw new Stop();
+      await c.ev('lastActivity -= (IDLE_RESET_SECONDS + 1) * 1000');
+      if (s === 'MUSIC') {
+        await sleep(500);
+        note(await c.ev("GlobalState.currentStage === 'MUSIC' && !!tourAudio && !tourAudio.ended"), '감상 중에는 5분 무입력이어도 재생 유지');
+        await c.ev('restartFlow()');
+      }
+      await c.stage('INIT', 3000); throw new Stop();
     } };
     try { await visitor(c, hooks); } catch (e) { if (!(e instanceof Stop)) throw e; }
     await sleep(400);
@@ -194,7 +199,7 @@ if (mode === 'wonwoori') {
     await sleep(2500); // 늦게 도는 타이머(분석 화면 순서, 검사음)가 첫 화면을 건드리지 않는지
     const bad2 = await clean(c);
     const sound = await c.ev('(() => { const a = GlobalState.audioNodes.amplitude; return a ? a.getLevel() : 0; })()');
-    note(!bad.length && !bad2.length, `${s}에서 2분 방치 → 첫 화면 (남은 것: ${[...bad, ...bad2].join(', ') || '없음'}, 2.5초 뒤 출력 레벨 ${sound.toFixed(4)})`);
+    note(!bad.length && !bad2.length, `${s} 정리 후 첫 화면 (남은 것: ${[...bad, ...bad2].join(', ') || '없음'}, 2.5초 뒤 출력 레벨 ${sound.toFixed(4)})`);
   }
   // 누르고 있는 동안에는 방치로 치지 않음, 떼면 그때부터 다시 셈
   try { await visitor(c, { PART1_VOLUME: async () => {

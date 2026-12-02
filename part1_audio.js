@@ -282,7 +282,7 @@ function setActiveSource(key, fade = 0.3) {
   if (beat) startBeat(beat);
   else stopBeat();
 
-  if (key && sampleSources[key]) {
+  if (key && sampleSources[key] && window.GlobalState.currentStage !== 'MUSIC') {
     const s = sampleSources[key];
     if (!s.isPlaying()) {
       s.setVolume(0);
@@ -494,6 +494,7 @@ function watchActiveSource() {
     ensureBeatRunning();
     return;
   }
+  if (window.GlobalState.currentStage === 'MUSIC') { ensureTourAudio(); return; }
   const s = sampleSources[activeSourceKey];
   if (!s || s.isPlaying()) return;
   s.setVolume(0);

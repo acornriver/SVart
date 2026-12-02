@@ -136,10 +136,10 @@ function setupTowerCard() {
   towerCard = document.createElement('div');
   towerCard.className = 'tower-card';
   towerCard.hidden = true;
-  towerCard.innerHTML = '<div class="tower-scan"><h2></h2><div class="tower-qr"></div><p class="tower-lead"></p><p class="tower-tap"></p></div>'
+  towerCard.innerHTML = '<div class="tower-scan"><h2></h2><div class="tower-qr"></div><p class="tower-lead"></p><p class="tower-tap"></p><button type="button" class="tower-home"></button></div>'
     + '<div class="tower-credits"><h3></h3><p class="tower-artist"></p><p class="tower-caption"></p><div class="tower-staff"></div><div class="tower-tracks"></div></div>';
   ['mousedown', 'touchstart', 'touchend'].forEach(name => towerCard.addEventListener(name, event => event.stopPropagation()));
-  towerCard.addEventListener('click', () => {
+  towerCard.querySelector('.tower-home').addEventListener('click', () => {
     if (towerCard.hidden || millis() - towerCardAt < TOWER_CARD_GUARD_MS) return;
     lastActivity = millis();
     restartFlow();
@@ -165,6 +165,7 @@ function showTowerCard(url) {
   q('h2').textContent = t('sent.title');
   q('.tower-lead').textContent = hasQr ? t('tower.scan') : t('sent.sub');
   q('.tower-tap').textContent = t('tower.tap');
+  q('.tower-home').textContent = currentLang() === 'ko' ? '처음으로' : 'Back to start';
   q('h3').textContent = credits.work;
   q('.tower-artist').textContent = credits.artist;
   q('.tower-caption').textContent = credits.caption;
@@ -1803,15 +1804,9 @@ function drawMusic(L) {
   drawTextShade(L, a / 255);
   drawMusicText(L, a);
   if (a > 1) {
-    // 오른쪽으로 밀기 안내 화살표. 음악을 다 들은 뒤에는 '———> 청감 타워로 보내기'로 크게 (11/22 작가 지시)
-    if (towerPromptOn()) drawTowerArrow(L, a);
-    else {
-      const bob = Math.sin(millis() / 360) * 6;
-      label('→', lastShape.cx + cur.R0 * 2.9 + bob, lastShape.cy, { family: FONT.mono, size: 20, c: COLORS.accent, a: a * (0.5 + 0.4 * Math.sin(millis() / 360)), align: CENTER });
-    }
     push();
     drawingContext.globalAlpha = a / 255;
-    drawHints(L, towerPromptOn() ? [t('hint.result1')] : voiceBusy() ? [voiceLine()] : [t('hint.result1'), t('hint.result2')]); // 큰 안내가 뜬 뒤에는 같은 말(자막 포함)을 아래에 또 쓰지 않음
+    drawHints(L, [currentLang() === 'ko' ? '여섯 곡을 모두 들으면 QR·크레딧으로 이동해요.' : 'After all six tracks, your QR code and credits will appear.']);
     pop();
   }
 
@@ -1842,6 +1837,16 @@ function drawTowerArrow(L, a) {
 
 function drawResultControls(L, a) {
   const selected = tourState().index;
+  const duration = tourTrackMs() / 1000, elapsed = tourElapsed();
+  const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+  const boxes = resultTrackBoxes(L);
+  const lastBox = boxes[boxes.length - 1];
+  const progressY = lastBox.y + lastBox.h + 13;
+  label(`${selected + 1} / ${TOUR_PLACES.length}  ·  ${clock(elapsed)} / ${clock(duration)}`, L.m, progressY, { size: 15, family: FONT.mono, a, align: LEFT });
+  const progressX = L.m + 250, progressW = Math.max(1, width - L.m - progressX);
+  push(); noStroke(); fill(...COLORS.line, a); rect(progressX, progressY - 1, progressW, 3);
+  fill(...COLORS.accent, a); rect(progressX, progressY - 1, progressW * constrain(elapsed / Math.max(1, duration), 0, 1), 3); pop();
+
   resultTrackBoxes(L).forEach((b, i) => {
     const on = i === selected;
     push(); fill(0, a * 0.85); stroke(...(on ? COLORS.ink : COLORS.line), a); strokeWeight(on ? 3 : 2);

@@ -125,10 +125,12 @@ export async function visitor(c, hooks = {}, { send = true } = {}) {
   await c.tap((await c.targets()).analysisNext);
   await c.stage('MUSIC'); await c.ready(); await hook('MUSIC');
   if (!send) return;
-  await c.drag(c.w * 0.25, 0, (await c.targets()).snail);
-  await c.until('GlobalState.tour.sendAt !== null', 3000);
+  // Fast QC ends short decoded fixtures naturally; normal-speed QC plays the full playlist.
+  if (c.fast) await c.ev(`hushVoice();tourState().completed=[];
+    TOUR_PLACES.forEach(p=>{sampleSources[p.key].buffer=getAudioContext().createBuffer(1,22050,44100)});selectTourPlace(0);`);
+  await c.until('GlobalState.tour.sendAt !== null', c.fast ? 10000 : 3600000);
   await c.until('towerCard && !towerCard.hidden'); await hook('CARD');
   await sleep(1800);
-  if (c.touch) await c.tap({ x: c.w / 2, y: c.h / 2 }); else await c.ev('towerCard.click()');
+  if (c.touch) await c.tap(await c.center('.tower-home')); else await c.ev('towerCard.querySelector(".tower-home").click()');
   await c.stage('INIT');
 }

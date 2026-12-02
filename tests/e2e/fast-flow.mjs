@@ -253,29 +253,13 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   const b = (await targets()).eqSlider;
   await tap({ x: b.x0 + (b.x1 - b.x0) * 0.25, y: b.y });
   await check('Math.abs(GlobalState.part1.eqMix - 0.25) < 0.02', 'EQ slider did not respond');
-  // Switching tracks restarts the count; the prompt appears once the chosen track has played through once (11/22).
-  await ev('GlobalState.tour.listenAt = millis() - tourTrackMs() + 3000'); await sleep(120);
-  await check('!towerPromptOn()', 'Tower prompt shown before the track ended');
-  await ev('GlobalState.tour.listenAt = millis() - tourTrackMs() - 50'); await sleep(200);
-  await check('towerPromptOn()', 'Tower prompt did not appear after the track played through');
-  await check("voiceNow === 'm9-8' && !!voiceClips[currentLang()]['m9-8'] && !VOICE_PENDING[currentLang()].includes('m9-8') && __fastFlow.voices.some(x => x.stage === 'MUSIC' && x.id === 'm9-8')", 'Tower guide recording missing');
-  await shot('fast-10-music-prompt-voice');
-  await until('!voiceBusy()', 20000); await sleep(1200);
-  await check('towerPromptOn() && GlobalState.tour.sendAt === null', 'Tower prompt vanished (or auto-sent too early) after the guide');
-  if (lang === 'ko') await ev('GlobalState.tour.quietAt = millis() + 60000'); // ko: hold off the auto send to test pushing the snail; en tests the auto send
-  await shot('fast-10-music-prompt');
-  await send('Emulation.setDeviceMetricsOverride', ALT);
-  await sleep(500); await shot('fast-10-music-prompt-toolbar');
-  await send('Emulation.setDeviceMetricsOverride', BASE);
-  await sleep(500);
-  if (lang === 'ko') await ev("window.svartCloud = { ...(window.svartCloud || {}), sendEar: () => 'ABCDEFGHJK' }"); // Stand-in for a queued upload; nothing is sent.
-  if (lang === 'ko') {
-    const p = (await targets()).snail;
-    await drag(view.w * 0.25, 0, p);
-    await check('GlobalState.tour.sendAt !== null', 'Snail did not send');
-  } else {
-    await until('GlobalState.tour.sendAt !== null', 8000); // 12/01: the snail sends itself TOWER_AUTO_SEND_MS after the guide
-  }
+  if (lang === 'ko') await ev("window.svartCloud = { ...(window.svartCloud || {}), sendEar: () => 'ABCDEFGHJK' }");
+  // Short decoded fixtures exercise actual source-ended sequencing for all six tracks.
+  await ev(`hushVoice(); GlobalState.tour.completed=[];
+    TOUR_PLACES.forEach(p => { sampleSources[p.key].buffer = getAudioContext().createBuffer(1,22050,44100); });
+    selectTourPlace(0);`);
+  await until('GlobalState.tour.sendAt !== null', 15000);
+  await check('GlobalState.tour.completed.length === 6', 'All six tracks must finish before sending');
   await until('sendPortal() && sendPortal().open > 0.9'); await shot('fast-11-portal');
   await until('sendPortal() && sendPortal().swallow > 0.5');
   await check('Math.abs(lastShape.cx - sendPortal().x) < cur.R0 * 2', 'Snail did not reach the portal');
@@ -293,6 +277,8 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   await send('Emulation.setDeviceMetricsOverride', BASE);
   await sleep(1000);
   await ev('towerCard.click()');
+  await check("GlobalState.currentStage === 'MUSIC'", 'Card background must not restart');
+  await ev("towerCard.querySelector('.tower-home').click()");
   await stage('INIT');
   await check("towerCard.hidden && towerCardUrl === '' && !towerCard.querySelector('.tower-qr').children.length && GlobalState.tour.earId === null", 'Previous QR leaked into the next visit');
   await check('GlobalState.psychoProfile.hueDeg === null && sendPortal() === null', 'Snail colour or portal leaked into the next visit');

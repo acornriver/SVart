@@ -2,9 +2,9 @@
  * 청각 다변기 (Sound Variator) - 결과: 북서울 산책 + 청감타워로 보내기
  *
  * "이 달팽이가 북서울미술관 주변에 가 본다면?"
- * 결과 화면에서 개인 EQ를 입힌 북서울 주변 녹음을 장소마다 TOUR_SECONDS씩 차례로 들려주고,
- * 그 장소 영상을 캔버스 뒤에 고대비 흑백으로 깝니다. 버튼으로 곡을 고르면 그 곡에 고정합니다 (사용자 선택 11/06).
- * 달팽이를 오른쪽으로 밀면 결과를 청감타워로 보내고(cloud/send.js), 달팽이가 기어 나간 뒤 QR·크레딧 화면(visuals.js의 towerCard)을 보여 주고 첫 화면으로 돌아갑니다.
+ * 결과 화면에서 개인 EQ를 입힌 북서울 주변 녹음을 여섯 곡을 끝까지 차례로 들려주고,
+ * 그 장소 영상을 캔버스 뒤에 고대비 흑백으로 깝니다. 버튼으로 고른 곡부터 남은 곡을 순서대로 재생합니다.
+ * 여섯 곡을 모두 들으면 결과를 청감타워로 보내고(cloud/send.js), 달팽이가 기어 나간 뒤 QR·크레딧 화면(visuals.js의 towerCard)을 보여 주고 첫 화면으로 돌아갑니다.
  *
  * 영상과 소리는 전시 내내 멈추면 안 됩니다: 영상은 처음에 blob으로 받아 두고, 1초마다 멈췄는지 확인해 다시 재생합니다.
  */
@@ -22,17 +22,12 @@ const TOUR_PLACES = [
   { labelKey: 'place.train-go', key: 'train-go', audio: './media/audio/train-go.m4a', video: './media/video/train-go.mp4', spectrum: 'brown' }, // 중계역 지하철
   { labelKey: 'place.car-move', key: 'car-move', audio: './media/audio/car-move.m4a', video: './media/video/car-move.mp4', spectrum: 'pink' }   // 북서울미술관 앞 지나가는 차
 ];
-const TOUR_SECONDS = 15;
 const TOUR_FADE = 1.2;          // 장소 사이 소리 크로스페이드 (초)
 const SEND_WALK_MS = 4200;      // 보내기: 화면 밖으로 기어 나가는 시간
-const SEND_HOLD_MS = 45000;     // 나간 뒤 QR·크레딧 화면을 보여 주는 시간, 그다음 첫 화면 (사용자 확정 11/13: 45초, 누르면 바로)
+const SEND_HOLD_MS = 60000;     // QR·크레딧은 1분 뒤 자동 복귀 (12/02 사용자 확정)
 const TOWER_CARD_GUARD_MS = 1500; // QR 화면이 뜨자마자 잘못 눌러 넘어가지 않게 기다리는 시간
-// 청감타워로 보내라는 큰 안내·화살표·음성은 '음악을 다 들은 것 같을 때' 나옴 (11/22 작가·사용자 결정: 고른 곡을 한 번 끝까지 들었을 때).
-// 곡을 바꾸면 그 곡 기준으로 다시 셈. 한 번 나오면 곡을 바꿔도 남음. 곡을 안 고르고 자동으로 돌 때는 여섯 곳을 한 바퀴 돈 뒤 (Claude가 정함)
-const TOWER_FALLBACK_MS = 60000; // 곡 길이를 못 읽었을 때만 쓰는 대신값
-// 다 들은 뒤 안내(m9-8)가 끝나고 이만큼 지나도 안 보냈으면 달팽이가 스스로 청감타워로 감
-// (12/01 원우리 작가 요청: 큐레이터 체험에서 오른쪽으로 미는 것을 못 찾음. 3초는 Claude가 정함)
-const TOWER_AUTO_SEND_MS = 3000;
+// 6곡의 실제 재생이 모두 끝나면 QR·크레딧으로 이동합니다.
+const TOWER_FALLBACK_MS = 60000;
 
 /* ---------- 원우리 곡: ⑥ 편한 자리 방향으로 곡의 정면을 돌림 (12/01, 작가·희언님 렌더) ----------
  * media/audio/wonwoori/az<AAA>.m4a = 곡의 정면이 시계 방향 AAA°(+ = 오른쪽)에 오는 바이노럴 렌더, 10° 간격 36개 (사용자 선택).
@@ -112,6 +107,7 @@ function startTour() {
   tour.earId = null;
   tour.startAt = millis();
   tour.pinned = false;
+  tour.completed = [];
   tour.listenAt = millis();
   tour.towerReady = false;
   hideTowerCard();
@@ -125,6 +121,8 @@ function enterPlace() {
   setActiveSource(tourPlace().key, TOUR_FADE);
   applyEQ(); // 음량 보정이 이 장소 녹음의 스펙트럼 기준이 되도록
   showBackdrop(tourPlace().key);
+  stopTourAudio();
+  ensureTourAudio();
 }
 
 function selectTourPlace(index) {
@@ -142,20 +140,55 @@ function selectTourPlace(index) {
  */
 function updateTour() {
   const tour = tourState();
-  if (tour.sendAt === null && !tour.towerReady && listenedEnough()) {
-    tour.towerReady = true;
-    tour.quietAt = millis();
-    if (!voiceBusy()) say(voicePlan('towerReady')); // 잠그지 않음: 바로 밀어 보내도 됨
+  if (tour.sendAt !== null) return;
+  if (tour.completed.length === TOUR_PLACES.length) {
+    if (!voiceBusy()) sendToTower();
+    return;
   }
-  if (tour.sendAt === null && tour.towerReady) {
-    if (voiceBusy() || (typeof pointer !== 'undefined' && pointer)) tour.quietAt = millis(); // 말하는 중·만지는 중에는 기다림
-    else if (millis() - tour.quietAt >= TOWER_AUTO_SEND_MS) sendToTower();
-  }
-  if (tour.sendAt !== null || tour.pinned) return;
-  if (millis() - tour.placeAt >= TOUR_SECONDS * 1000) {
-    tour.index = (tour.index + 1) % TOUR_PLACES.length;
+  ensureTourAudio();
+}
+
+// Native playback uses the decoded recordings and the existing EQ/level calibration.
+// AudioContext time pauses with audio suspension, so waiting/backgrounding never skips music.
+let tourAudio = null;
+function tourElapsed() {
+  if (!tourAudio) return 0;
+  if (tourAudio.ended) return tourAudio.offset;
+  return Math.min(tourAudio.duration, tourAudio.offset + Math.max(0, getAudioContext().currentTime - tourAudio.startedAt));
+}
+function stopTourAudio() {
+  if (!tourAudio) return;
+  const previous = tourAudio;
+  tourAudio = null;
+  previous.source.onended = null;
+  const now = getAudioContext().currentTime;
+  previous.gain.gain.setTargetAtTime(0, now, .005);
+  try { previous.source.stop(now + .02); } catch {}
+  setTimeout(() => { previous.source.disconnect(); previous.gain.disconnect(); }, 30);
+}
+function ensureTourAudio() {
+  const tour = tourState();
+  if (tour.sendAt !== null || tour.completed.length === TOUR_PLACES.length) return;
+  if (tourAudio && !tourAudio.ended) return;
+  const sample = sampleSources[tourPlace().key];
+  if (!sample || !sample.buffer || !Number.isFinite(sampleLevels[tourPlace().key])) return;
+  const offset = tourAudio ? tourElapsed() : 0;
+  stopTourAudio();
+  const context = getAudioContext(), source = context.createBufferSource(), gain = context.createGain();
+  source.buffer = sample.buffer;
+  gain.gain.value = sampleLevels[tourPlace().key];
+  source.connect(gain); gain.connect(lowShelfFilter.input);
+  const playback = tourAudio = { source, gain, startedAt: context.currentTime, duration: sample.buffer.duration, offset, ended: false };
+  source.onended = () => {
+    if (tourAudio !== playback || tour.sendAt !== null) return;
+    if (tourElapsed() < playback.duration - .05) { playback.offset = tourElapsed(); playback.ended = true; return; }
+    if (!tour.completed.includes(tour.index)) tour.completed.push(tour.index);
+    stopTourAudio();
+    if (tour.completed.length === TOUR_PLACES.length) { tour.towerReady = true; return; }
+    do { tour.index = (tour.index + 1) % TOUR_PLACES.length; } while (tour.completed.includes(tour.index));
     enterPlace();
-  }
+  };
+  source.start(0, Math.min(offset, Math.max(0, playback.duration - .001)));
 }
 
 /**
@@ -165,6 +198,7 @@ function sendToTower() {
   const tour = tourState();
   if (tour.sendAt !== null) return;
   tour.sendAt = millis();
+  stopTourAudio();
   hushVoice();
   if (window.svartCloud && window.EAR_RESULT) {
     try { tour.earId = window.svartCloud.sendEar(window.EAR_RESULT); }
@@ -209,9 +243,7 @@ function tourTrackMs() {
 }
 
 function listenedEnough() {
-  const tour = tourState();
-  if (tour.pinned) return millis() - tour.listenAt >= tourTrackMs();
-  return millis() - (tour.startAt || 0) >= TOUR_SECONDS * 1000 * TOUR_PLACES.length;
+  return (tourState().completed || []).length === TOUR_PLACES.length;
 }
 
 // 음악을 다 들은 것 같으면 청감타워로 보내라는 큰 안내·화살표를 띄움
@@ -229,6 +261,7 @@ function sendProgress() {
 function stopTour() {
   sendTimers.forEach(clearTimeout);
   sendTimers = [];
+  stopTourAudio();
   tourState().sendAt = null;
   tourState().earId = null;
   hideTowerCard(); // 다음 관람객에게 앞사람 QR이 남지 않게

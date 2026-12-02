@@ -101,7 +101,7 @@ const COPY = {
 
     'hint.listening': '잘 들어보세요…',
     'hint.analysis': '음악 들으러 가기 →',
-    'music.preview': '듣고 싶은 소리를 골라 보세요',
+    'music.preview': '한 곡씩 끝까지, 여섯 곡을 차례로 들어보세요',
     'music.towerPrompt': '내 귀에 맞춘 음악, 충분히 들어보셨나요?\n저를 오른쪽으로 쭉 밀면 청감 타워로 가요!', // m9-8 녹음과 같은 문장·줄바꿈 (11/22 차민휘 님 전달)
     'music.towerArrow': '청감 타워로 보내기',
     'result.compare': '비교하며 듣기',
@@ -140,7 +140,7 @@ const COPY = {
     'sent.title': '청감타워로 갔어요',
     'sent.sub': '다음 귀를 기다릴게요',
     'tower.scan': '휴대폰으로 내 달팽이와 다른 귀의 소리를 들어보세요',
-    'tower.tap': '화면을 누르면 처음으로 돌아가요',
+    'tower.tap': '1분 후 처음으로 돌아가요',
     'word.low': '저음',
     'word.high': '고음',
     'row.volume': '크기',
@@ -177,7 +177,7 @@ const COPY = {
 
     'hint.listening': 'Listen…',
     'hint.analysis': 'Listen to music →',
-    'music.preview': 'Pick a sound to listen to',
+    'music.preview': 'Listen to all six tracks, one after another',
     'music.towerPrompt': 'Have you had a good listen to the music tuned to your ears?\nSlide me to the right to go to the Hearing Tower!',
     'music.towerArrow': 'Send to the Hearing Tower',
     'result.compare': 'Compare',
@@ -216,7 +216,7 @@ const COPY = {
     'sent.title': 'Off to the Hearing Tower',
     'sent.sub': 'Waiting for the next ear',
     'tower.scan': 'Use your phone to hear your snail and the sound of other ears',
-    'tower.tap': 'Tap the screen to return to the start',
+    'tower.tap': 'Returns to the start after one minute',
     'word.low': 'low',
     'word.high': 'high',
     'row.volume': 'Size',

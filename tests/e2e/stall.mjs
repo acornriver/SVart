@@ -70,8 +70,9 @@ console.log('beat stopped by accident → on', await ev('isBeatOn()'));
 // 결과 화면
 await ev('goToStep(9)'); await expect('MUSIC'); await sleep(1500);
 console.log('tour', await ev('activeSourceKey'), 'video playing', await ev('!backdropVideos[backdropKey].paused'));
-await ev('sampleSources[activeSourceKey].stop()'); await sleep(2500);
-console.log('recording stop → playing', await ev('sampleSources[activeSourceKey].isPlaying()'));
+await ev('window.__stalledSource=tourAudio.source;window.__stalledOffset=tourElapsed();tourAudio.source.stop()'); await sleep(2500);
+console.log('recording stop → playing', await ev('!!tourAudio && !tourAudio.ended'));
+if (!await ev('!!tourAudio && !tourAudio.ended && tourAudio.source !== __stalledSource && tourElapsed() >= __stalledOffset')) throw new Error('Music did not recover from the interrupted position');
 await ev('backdropVideos[backdropKey].pause()'); await sleep(2500);
 console.log('video pause → playing', await ev('!backdropVideos[backdropKey].paused'));
 await ev('(() => { const v = backdropVideos[backdropKey]; v.loop = false; v.currentTime = v.duration - 0.2; })()'); await sleep(3000);
@@ -79,6 +80,6 @@ console.log('video end → playing', await ev('!backdropVideos[backdropKey].paus
 await ev('getAudioContext().suspend()'); await sleep(2500);
 console.log('result suspend → ', await ev('getAudioContext().state'));
 await send('Network.enable'); await send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-for (let k = 0; k < 4; k++) { await ev('GlobalState.tour.placeAt -= 15000'); await sleep(2500); console.log('offline place', await ev('tourPlace().key'), 'video playing', await ev('!backdropVideos[backdropKey].paused && backdropVideos[backdropKey].readyState'), 'audio', await ev('sampleSources[activeSourceKey].isPlaying()')); }
+for (let k = 0; k < 4; k++) { await ev('selectTourPlace((tourState().index+1)%TOUR_PLACES.length)'); await sleep(2500); console.log('offline place', await ev('tourPlace().key'), 'video playing', await ev('!backdropVideos[backdropKey].paused && backdropVideos[backdropKey].readyState'), 'audio', await ev('!!tourAudio && !tourAudio.ended')); }
 console.log('errors:', errors.length ? errors : 'none');
 ws.close(); chrome.kill(); process.exit(errors.length ? 1 : 0);

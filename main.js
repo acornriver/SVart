@@ -28,7 +28,6 @@ const REPLAY_TAP_MS = 500;      // 이보다 오래 누르면 다시 듣기가 �
 const DRAG_AXIS_RATIO = 1.5;    // 처음 움직인 방향이 이 배수만큼 위아래(또는 좌우)여야 쓸기로 침. 대각선은 무시 (56°쯤. Claude가 정함)
 const ADJUST_AXIS_RATIO = 0.58;  // ①②③ 위아래 쓸기는 대각선도 받음(수평에서 30°쯤 이상). 12/01 큐레이터 체험에서 헤매서 넓힘 (사용자 선택)
 const ADJUST_ON_SNAIL_PX = 16;   // ①②③ 달팽이 위에서 시작해도 위아래로 이만큼 움직이면 꾹 누르기가 아니라 쓸기 (사용자 선택)
-const SEND_PUSH_RATIO = 0.18;   // 결과: 달팽이를 화면 너비의 이만큼 오른쪽으로 밀면 보내기
 const IDLE_RESET_SECONDS = 300; // 관람객이 자리를 떠나면 첫 화면으로 (12/01 원우리 작가 요청: 2분 → 5분)
 const ADMIN_RESET_TAPS = 10;     // 검사 화면 왼쪽 위 'PART 1  1 / 8'을 이만큼 연달아 누르면 첫 화면으로 (12/01 원우리 작가 요청)
 const ADMIN_RESET_GAP_MS = 1500; // 누르는 사이가 이보다 길면 처음부터 다시 셈 (Claude가 정함)
@@ -102,7 +101,7 @@ function onIntro() {
 }
 
 function checkIdle() {
-  if (onIntro() || pointer) return;
+  if (onIntro() || pointer || window.GlobalState.currentStage === 'MUSIC') return;
   if (tourState().sendAt !== null) return; // 보내는 중에는 tour.js가 첫 화면으로 돌려보냄
   if (millis() - lastActivity > IDLE_RESET_SECONDS * 1000) restartFlow();
 }
@@ -265,10 +264,7 @@ function pointerMove(px, py) {
   const stage = window.GlobalState.currentStage;
   if (PART1_ADJUST[stage]) dragAdjust((pointer.lastY - py) / height);
   else if (stage.startsWith('PART2_')) dragRoll((px - pointer.lastX) / width);
-  else if (stage === 'MUSIC' && pointer.onSnail && px - pointer.x0 > width * SEND_PUSH_RATIO) {
-    pointer.mode = 'done';
-    sendToTower();
-  }
+
   pointer.lastX = px;
   pointer.lastY = py;
 }
