@@ -37,7 +37,18 @@ const MEME_VOICE_COPY = {
   "m9-5": "짜잔! 이게 당신의 청감 코드예요!",
   "m9-6": "당신의 청감은 이런 특징이 있어요.",
   "m9-7": "이제 음악을 들으러 가볼까요?",
-  "m9-8": "내 귀에 맞춘 음악, 충분히 들어보셨나요?\n저를 오른쪽으로 쭉 밀면 청감 타워로 가요!"
+  "m9-8": "내 귀에 맞춘 음악, 충분히 들어보셨나요?\n저를 오른쪽으로 쭉 밀면 청감 타워로 가요!",
+  "m9-a01": "박쥐 달팽이예요!",
+  "m9-a02": "공작 달팽이예요!",
+  "m9-a03": "하마 달팽이예요!",
+  "m9-a04": "돌고래 달팽이예요!",
+  "m9-a05": "나무늘보 달팽이예요!",
+  "m9-a06": "사자 달팽이예요!",
+  "m9-a07": "고양이 달팽이예요!",
+  "m9-a08": "고래 달팽이예요!",
+  "m9-a09": "다람쥐 달팽이예요!",
+  "m9-a10": "부엉이 달팽이예요!",
+  "m9-a11": "곰 달팽이예요!"
 };
 const MEME_VOICE_COPY_EN = {
   "m1-1": "Hey, everyone! I can grow and shrink! Swipe your finger up and down on the screen.",
@@ -72,7 +83,18 @@ const MEME_VOICE_COPY_EN = {
   "m9-5": "Ta-da! This is your hearing code!",
   "m9-6": "Here’s what makes your hearing yours.",
   "m9-7": "Shall we listen to some music now?",
-  "m9-8": "Have you had a good listen to the music tuned to your ears?\nSlide me to the right to go to the Hearing Tower!"
+  "m9-8": "Have you had a good listen to the music tuned to your ears?\nSlide me to the right to go to the Hearing Tower!",
+  "m9-a01": "You're a Bat Snail!",
+  "m9-a02": "You're a Peacock Snail!",
+  "m9-a03": "You're a Hippo Snail!",
+  "m9-a04": "You're a Dolphin Snail!",
+  "m9-a05": "You're a Sloth Snail!",
+  "m9-a06": "You're a Lion Snail!",
+  "m9-a07": "You're a Cat Snail!",
+  "m9-a08": "You're a Whale Snail!",
+  "m9-a09": "You're a Squirrel Snail!",
+  "m9-a10": "You're an Owl Snail!",
+  "m9-a11": "You're a Bear Snail!"
 };
 const VOICE_PLANS = {
   "adjustVolumeIntro": {
@@ -225,6 +247,11 @@ const VOICE_PLANS = {
     ]
   }
 };
+// 분석 화면 동물 제목 녹음 (12/02 차민휘 님): m9-a01~a11 = cloud/snailAnimal.js의 LIST 순서(박쥐 … 곰)
+function animalVoiceId(animalId) {
+  const i = window.SnailAnimal ? window.SnailAnimal.LIST.findIndex((a) => a.id === animalId) : -1;
+  return i < 0 ? null : `m9-a${String(i + 1).padStart(2, '0')}`;
+}
 function voicePlan(key) { return VOICE_PLANS[key][currentLang()]; }
 function guideText(key) { return voicePlan(key).map(voiceText).join(' '); }
 function memeText(id, lang = currentLang()) {

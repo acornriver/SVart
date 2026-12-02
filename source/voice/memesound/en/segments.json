@@ -440,6 +440,160 @@
       ],
       "outputGainDb": 3.4,
       "update": "2026-11-22: tower prompt after the chosen track plays through (recorded after seeing the arrow screen)."
+    },
+    {
+      "id": "m9-a01",
+      "text": "You're a Bat Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_01.mp3",
+          "start": 0,
+          "end": 1.393,
+          "gainDb": -12.87
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a02",
+      "text": "You're a Peacock Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_02.mp3",
+          "start": 0,
+          "end": 1.625,
+          "gainDb": -9.45
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a03",
+      "text": "You're a Hippo Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_03.mp3",
+          "start": 0,
+          "end": 1.486,
+          "gainDb": -12.84
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a04",
+      "text": "You're a Dolphin Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_04.mp3",
+          "start": 0,
+          "end": 1.44,
+          "gainDb": -12.15
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a05",
+      "text": "You're a Sloth Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_05.mp3",
+          "start": 0,
+          "end": 1.486,
+          "gainDb": -14.3
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a06",
+      "text": "You're a Lion Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_06.mp3",
+          "start": 0,
+          "end": 1.486,
+          "gainDb": -11.74
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a07",
+      "text": "You're a Cat Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_07.mp3",
+          "start": 0,
+          "end": 1.254,
+          "gainDb": -16.18
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a08",
+      "text": "You're a Whale Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_08.mp3",
+          "start": 0,
+          "end": 1.44,
+          "gainDb": -16.52
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a09",
+      "text": "You're a Squirrel Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_09.mp3",
+          "start": 0,
+          "end": 1.44,
+          "gainDb": -12.07
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a10",
+      "text": "You're an Owl Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_10.mp3",
+          "start": 0,
+          "end": 1.533,
+          "gainDb": -12.57
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
+    },
+    {
+      "id": "m9-a11",
+      "text": "You're a Bear Snail!",
+      "parts": [
+        {
+          "source": "update-2026-12-02/e_a_11.mp3",
+          "start": 0,
+          "end": 1.579,
+          "gainDb": -16.79
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-02: animal title line on the result screen (Cha Minhwi)."
     }
   ],
   "decodedPcmSha256": "0cb82dd774bd4e8549e5f313e35482d8610c35ad3b3dc08c44a9ecf22d77e1fb",

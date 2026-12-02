@@ -396,6 +396,13 @@ async function runResultReveal() {
   ]);
   if (!alive()) return;
   phase('list');
+  // 동물 제목이 떠오르는 순간(visuals.js의 ANALYSIS.riseMs × 0.6) '○○ 달팽이예요!' 녹음 (12/02)
+  await wait(ANALYSIS.riseMs * 0.6);
+  if (!alive()) return;
+  const animalId = getSnailAnalysis(state.userEQProfile, state.psychoProfile, state.userName).animal;
+  const animalLine = animalVoiceId(animalId);
+  if (animalLine) await say([animalLine]);
+  if (!alive()) return;
   await say(voicePlan('resultList'));
   if (!alive()) return;
   await wait(RESULT_READ_MS);

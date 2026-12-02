@@ -204,7 +204,8 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   // ⑥ restores both recorded 'middle' instructions in the original order (11/17).
   await check(`JSON.stringify(__fastFlow.voices.filter(x => x.stage === 'PART2_CENTER').map(x => x.id)) === '["m5-5","m6-1","m6-2","m6-4","m6-3"]'`, 'Wrong center guide order');
   await check("!__fastFlow.buffers.some(x => x.phase === 'example')", 'Unexpected legacy example');
-  await check("JSON.stringify(__fastFlow.voices.filter(x => x.stage === 'RESULT').map(x => x.id)) === JSON.stringify(['m9-1','m9-4','m9-7'])", 'Wrong result guides');
+  // 12/02: the animal title recording (m9-a01~a11) plays between the code reading and the music prompt
+  await check("JSON.stringify(__fastFlow.voices.filter(x => x.stage === 'RESULT').map(x => x.id)) === JSON.stringify(['m9-1','m9-4',animalVoiceId(getSnailAnalysis(GlobalState.userEQProfile,GlobalState.psychoProfile,'').animal),'m9-7'])", 'Wrong result guides');
   await check("getSnailAnalysis(GlobalState.userEQProfile,GlobalState.psychoProfile,'').items.length === 7", 'Analysis must list all seven items');
   await check("getSnailAnalysis(GlobalState.userEQProfile,{...GlobalState.psychoProfile,maxFreqHz:16000},'').items[2].includes(currentLang()==='ko'?'10대':'teenager') && !/대|years/.test(getSnailAnalysis(GlobalState.userEQProfile,{...GlobalState.psychoProfile,maxFreqHz:13900},'').items[2])", 'Age wording must appear only for the thirties and younger');
   await check("cur.shellSquare === undefined && antennaTips.length === 2", 'Shell shape must not change with the leading ear');

@@ -48,6 +48,21 @@ if (mode === 'wonwoori') {
   await c.ev('restartFlow()'); await sleep(800);
   note(await c.ev('wonwoori.az === 0 && sampleSources.wonwoori === wonwoori.base'), '다음 관람객은 정면으로 돌아옴');
   console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+} else if (mode === 'animalvoice') {
+  // 12/02 동물 제목 녹음: 분석 목록이 시작되고 제목이 떠오를 때 그 동물의 '○○ 달팽이예요!'가 울림 (한/영)
+  for (const lang of ['ko', 'en']) {
+    const c = await launch(process.argv[2] + '-' + lang, { lang });
+    await c.until(`voiceIds('${lang}').filter(id => id.startsWith('m9-a')).every(id => voiceClips['${lang}'][id])`, 60000);
+    note(await c.ev(`voiceIds('${lang}').filter(id => id.startsWith('m9-a')).length`) === 11, `${lang}: 동물 녹음 11개 불러옴`);
+    try { await visitor(c, { RESULT_START: async () => {
+      await c.until("GlobalState.part1.resultPhase === 'list'", 60000);
+      await c.until("typeof voiceNow === 'string' && voiceNow.startsWith('m9-a')", 5000);
+      const r = await c.ev(`(() => { const a = getSnailAnalysis(GlobalState.userEQProfile, GlobalState.psychoProfile, GlobalState.userName); return { now: voiceNow, want: animalVoiceId(a.animal), title: a.title, text: voiceText(voiceNow), src: !!voiceSrc && voiceSrc.buffer === voiceClips['${lang}'][voiceNow] }; })()`);
+      note(r.now === r.want && r.text === r.title && r.src, `${lang}: ${r.title} → ${r.now} 녹음 재생, 제목과 같은 문장`);
+      throw new Stop();
+    } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
 } else if (mode === 'artistvideo') {
   // 12/02 쿠빈·콜라보 스펙트로그램 영상: 그 곡을 고르면 그 영상이 곡 재생 시간에 맞춰 돎
   const c = await launch(process.argv[2], {});
