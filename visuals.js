@@ -578,10 +578,18 @@ function hitAntenna(px, py) {
   return antennaTips.some((p) => Math.hypot(px - p.x, py - p.y) < r);
 }
 
-// ④ 세 자리 중 어디를 눌렀는지 (0 저음역 / 1 중음역 / 2 고음역). 달팽이 자체를 누른 것은 다시 듣기라 뺌
-// ④ A/B/C 고르기: 글자 줄부터 달팽이 몸 아래까지 어디든, 누른 가로 위치로 (12/01 작가 요청: 글자 말고 달팽이 위치로도. 꾹 누르면 확정)
+// ④ A/B/C 고르기: 글자 줄부터 달팽이 등(몸 윤곽선 위·껍질)까지만, 누른 가로 위치로 (12/01 작가 요청).
+// 몸 윤곽선 안쪽은 고르기가 아니라 다음으로 넘어가기(main.js의 tapAt·꾹) — 12/02 사용자 지시: 몸을 누르면 음역이 바뀌어 넘어갈 수 없었음
+const REGISTER_BACK_PAD = 10; // 몸 윤곽선 바로 위 이만큼은 몸으로 침 (Claude가 정함)
+function bodyTopAt(px) {
+  let top = Infinity;
+  lastShape.pts.forEach((p) => { if (Math.abs(p.x - px) < 14) top = Math.min(top, p.y); });
+  return top;
+}
 function registerSpotAt(px, py) {
-  if (!lastShape || py < cur.groundY - cur.R0 * 4 || py > cur.groundY + 40) return -1;
+  if (!lastShape || py < cur.groundY - cur.R0 * 4) return -1;
+  const onShell = !!shellAt && cur.shellOn > 0.5 && Math.hypot(px - shellAt.x, py - shellAt.y) < shellAt.r + 12;
+  if (!onShell && py > bodyTopAt(px) - REGISTER_BACK_PAD) return -1; // 몸 위·안쪽·아래
   const xs = REGISTERS.map((r) => lastShape.cx + SHELL_SPOT[r.id] * cur.R0);
   if (px < (xs[0] + xs[1]) / 2) return 0;
   if (px < (xs[1] + xs[2]) / 2) return 1;

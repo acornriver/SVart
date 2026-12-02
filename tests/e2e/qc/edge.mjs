@@ -68,12 +68,20 @@ if (mode === 'wonwoori') {
       await c.confirm();
     }
     await c.stage('PART1_REGISTER'); await c.ready(); await c.until('!GlobalState.part1.register.isAutoPlaying');
+    // 12/02: 고르기는 등 위(글자~몸 윤곽선 위)만, 몸 톡 = 다음으로. 안내 중에 골라도 안내가 끝나면 넘어갈 수 있어야 함
     const sp = (await c.targets()).spots; const body = await c.ev('lastShape.cy');
-    for (const i of [0, 2, 1]) {
-      await c.tap({ x: sp[i].x, y: body }); await sleep(150);
-      note(await c.ev(`GlobalState.part1.register.selectedCard === ${i} && GlobalState.currentStage === 'PART1_REGISTER'`), `${tag}: ④ 달팽이 몸 ${'ABC'[i]} 위치를 톡 → ${'ABC'[i]} 선택, 확정 안 됨`);
+    const backY = x => c.ev(`bodyTopAt(${x}) - 30`);
+    await c.tap({ x: sp[2].x, y: await backY(sp[2].x) }); await sleep(150);
+    note(await c.ev('GlobalState.part1.register.selectedCard === 2 && voiceBusy()'), `${tag}: ④ 안내 중 등 위 C 자리 톡 → C 선택`);
+    await c.tap({ x: sp[0].x, y: body }); await sleep(150);
+    note(await c.ev("GlobalState.part1.register.selectedCard === 2 && GlobalState.currentStage === 'PART1_REGISTER'"), `${tag}: ④ 안내 중 몸 톡 → 음역 안 바뀜, 아직 안 넘어감`);
+    for (const i of [0, 1]) {
+      await c.tap({ x: sp[i].x, y: await backY(sp[i].x) }); await sleep(150);
+      note(await c.ev(`GlobalState.part1.register.selectedCard === ${i} && GlobalState.currentStage === 'PART1_REGISTER'`), `${tag}: ④ 등 위 ${'ABC'[i]} 자리 톡 → ${'ABC'[i]} 선택, 확정 안 됨`);
     }
-    await c.confirm(); await c.stage('PART2_SENSITIVITY');
+    await c.until('canHoldConfirm()', 30000);
+    await c.tap({ x: sp[0].x, y: body }); await c.stage('PART2_SENSITIVITY', 3000);
+    note(await c.ev("GlobalState.userEQProfile.registerPeak.register !== null"), `${tag}: ④ 안내가 끝난 뒤 몸 톡 → 고른 음역(B)으로 다음 단계`);
     if (!touch) {
       await c.ready(); await c.drag(200, 0); await c.confirm();
       for (let i = 0; i < 2; i++) { await c.until("GlobalState.part2.phase === 'adjusting'"); await c.drag(i ? -180 : 150, 0); await c.confirm(); }

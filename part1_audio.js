@@ -747,9 +747,9 @@ async function introRegister() {
   await registerCalibrated;
   if (token !== registerPlayToken) return;
   if (!(await playAllRegisterCards())) return;
-  // 언어별 선택 안내가 끝난 뒤 세 자리를 눌러 보고 확정할 수 있음
-  const playedToken = registerPlayToken;
-  if (await sayGuide(voicePlan('registerAfter')) && playedToken === registerPlayToken) voiceCue.picked = true;
+  // 언어별 선택 안내가 끝난 뒤 확정할 수 있음. 안내 중에 A/B/C를 눌러도(12/02부터 안내가 입력을 막지 않음) 안내가 끝까지 나오면 풂.
+  // 예전에는 누를 때 멜로디 번호가 바뀌어 영영 확정할 수 없었음 (12/02 사용자 제보). 단계를 떠나면 say()가 false라 그대로 둠
+  if (await sayGuide(voicePlan('registerAfter')) && window.GlobalState.currentStage === 'PART1_REGISTER') voiceCue.picked = true;
 }
 
 // 세 멜로디를 끝까지 들려줬으면 true

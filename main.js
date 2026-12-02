@@ -293,6 +293,12 @@ function tapAt(px, py, pressedMs) {
       tapRegisterCard(spot);
       return;
     }
+    // 몸을 톡 = 다음으로 (12/02 사용자 지시). 고른 음역이 있고 안내가 끝났을 때만, 꾹과 같은 확정 연출
+    if (hitSnail(px, py) && canHoldConfirm()) {
+      triggerConfirmFx(px, py);
+      confirmRegister();
+      return;
+    }
   }
   if (pressedMs < REPLAY_TAP_MS && (hitSnail(px, py) || hitAntenna(px, py)) && canReplay()) {
     replayPart2(); // ④는 A/B/C를 눌러 다시 들음 (canReplay가 false)
