@@ -140,11 +140,13 @@
       border: 0; background: transparent; color: #f5f5f0; font: 700 clamp(24px, 3.4vw, 34px)/1.4 'Noto Sans KR', sans-serif;
       text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 9px; cursor: pointer; touch-action: manipulation;
       transition: color .15s ease, translate .15s ease; }
+    .analysis-next:not([hidden]) { animation: analysis-next-in 1.5s ease-out both; } /* 12/02 작가 요청: 천천히 나타남 */
+    @keyframes analysis-next-in { from { opacity: 0; } to { opacity: 1; } }
     .analysis-next[hidden] { display: none; }
     .analysis-next:hover { color: #ff3b1f; translate: 0 -2px; }
     .analysis-next:active { translate: 0 1px; }
     .analysis-next:focus-visible { outline: 2px solid #ff3b1f; outline-offset: 4px; }
-    @media (prefers-reduced-motion: reduce) { .analysis-next { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .analysis-next { transition: none; animation: none; } }
 
     /* 전시 아이패드는 가로 전용 (11/10 사용자 확정). 터치 기기를 세로로 들면 이 안내가 화면을 덮음. main.js의 portraitBlocked()와 같은 조건 */
     .rotate {

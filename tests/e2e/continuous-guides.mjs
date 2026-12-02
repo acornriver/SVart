@@ -35,11 +35,11 @@ try {
   await sleep(1600);await c.ev('towerCard.click()');
   assert.equal(await c.ev('GlobalState.currentStage'),'MUSIC');
   const shown=await c.ev('towerCardAt');
-  await c.until("GlobalState.currentStage==='INIT'",65000);
-  assert.ok((await c.ev('millis()'))-shown>=59900);
+  await c.until("GlobalState.currentStage==='INIT'",305000);
+  assert.ok((await c.ev('millis()'))-shown>=299900);
   await c.ev(`GlobalState.currentStage='MUSIC';showTowerCard('https://allearsare.love/');`);
   await sleep(1600);await c.ev("towerCard.querySelector('.tower-home').click()");
   assert.equal(await c.ev('GlobalState.currentStage'),'INIT');
   assert.deepEqual(c.errors,[]);
-  console.log('✓ all six sources end in sequence, background tap ignored, 60-second return and small home button; errors: none');
+  console.log('✓ all six sources end in sequence, background tap ignored, 5-minute return and small home button; errors: none');
 } finally { if(c.errors.length)console.log(c.errors); c.close(); }
