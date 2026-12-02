@@ -69,7 +69,7 @@ const AnimalDraft = (() => {
     if (a.id !== r.animal) throw new Error('미리보기와 앱의 동물이 다릅니다');
     const res = document.getElementById('result'); res.lang = lang;
     document.getElementById('code').textContent = r.code;
-    document.getElementById('animal').textContent = en ? `You're a ${a.en} Snail!` : `${a.ko} 달팽이예요!`;
+    document.getElementById('animal').textContent = en ? `You're ${/^[AEIOU]/i.test(a.en) ? 'an' : 'a'} ${a.en} Snail!` : `${a.ko} 달팽이예요!`;
     document.getElementById('animal-line').textContent = en ? a.lineEn : a.lineKo;
     document.getElementById('behaviour').textContent = en ? b.lineEn : b.lineKo;
     document.getElementById('why').innerHTML = `<b>${esc(a.ko)}</b>: ${esc(a.rule)} · <b>${esc(b.ko)}</b>: ${esc(b.rule)}`;
@@ -98,7 +98,7 @@ const AnimalDraft = (() => {
   const dist = AnimalDraft.distribution();
   document.getElementById('animal-table').innerHTML = `<thead><tr><th>순서 · 조건</th><th lang="ko">한국어</th><th lang="en">English</th></tr></thead><tbody>${
     AnimalDraft.animals.map((a, i) => `<tr data-id="${a.id}"><td><span class="id">${i + 1}. ${esc(a.ko)} · ${esc(a.en)}</span>${esc(a.rule)}<small class="note">가정한 관람객 중 약 ${Math.round(dist[i].share * 100)}%</small><small class="current-label">현재 결과</small></td>
-      <td data-label="한국어" lang="ko"><b>${esc(a.ko)} 달팽이예요!</b><br>${esc(a.lineKo)}</td><td data-label="English" lang="en"><b>You're a ${esc(a.en)} Snail!</b><br>${esc(a.lineEn)}</td></tr>`).join('')}</tbody>`;
+      <td data-label="한국어" lang="ko"><b>${esc(a.ko)} 달팽이예요!</b><br>${esc(a.lineKo)}</td><td data-label="English" lang="en"><b>You're ${/^[AEIOU]/i.test(a.en) ? 'an' : 'a'} ${esc(a.en)} Snail!</b><br>${esc(a.lineEn)}</td></tr>`).join('')}</tbody>`;
   document.getElementById('behaviour-table').innerHTML = `<thead><tr><th>순서 · 조건</th><th lang="ko">한국어</th><th lang="en">English</th></tr></thead><tbody>${
     AnimalDraft.behaviours.map((b, i) => `<tr data-id="${b.id}"><td><span class="id">${i + 1}. ${esc(b.ko)}</span>${esc(b.rule)}<small class="current-label">현재 결과</small></td>
       <td data-label="한국어" lang="ko">${esc(b.lineKo)}</td><td data-label="English" lang="en">${esc(b.lineEn)}</td></tr>`).join('')}</tbody>`;

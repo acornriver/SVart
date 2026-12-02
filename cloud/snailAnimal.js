@@ -35,7 +35,7 @@ window.SnailAnimal = (() => {
       lineEn: 'Low melodies feel best. You sing from the deep sea.' },
     { id: 'SQUIRREL', ko: '다람쥐', en: 'Squirrel', rule: '④ 멜로디 C(높은 음, I) 선택', test: t => t.register === 'HIGH',
       lineKo: '높은 멜로디가 제일 편해요. 나무 꼭대기에서 재잘재잘.',
-      lineEn: 'High melodies feel best. Chattering away at the treetops.' },
+      lineEn: 'High melodies feel best. Chattering away in the treetops.' },
     { id: 'OWL', ko: '부엉이', en: 'Owl', rule: '⑥ 편한 자리가 어느 쪽에도 치우치지 않음(C)', test: t => t.center === 'C',
       lineKo: '어느 쪽으로도 기울지 않는 귀. 균형 감각이 남다른 밤의 귀.',
       lineEn: 'Your ears lean to neither side. A night ear with perfect balance.' },
@@ -62,9 +62,11 @@ window.SnailAnimal = (() => {
   }
   const en = lang => lang === 'en';
   const name = (animal, lang) => en(lang) ? animal.en : animal.ko;
+  // 모음으로 시작하는 이름은 an ("You're an Owl Snail!", 12/02 녹음 기준)
+  const article = (word) => /^[AEIOU]/i.test(word) ? 'an' : 'a';
   return {
     LIST, traits, fromCode,
-    title: (animal, lang) => en(lang) ? `You're a ${animal.en} Snail!` : `${animal.ko} 달팽이예요!`,
+    title: (animal, lang) => en(lang) ? `You're ${article(animal.en)} ${animal.en} Snail!` : `${animal.ko} 달팽이예요!`,
     line: (animal, lang) => en(lang) ? animal.lineEn : animal.lineKo,
     earName: (animal, lang) => en(lang) ? `${animal.en} ear` : `${animal.ko} 귀`,
     name
