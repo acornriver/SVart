@@ -66,6 +66,8 @@
       pointer-events: none;
       z-index: 0;
     }
+    /* 작가 스펙트로그램 영상(쿠빈·콜라보): 원래 흑백이라 대비를 키우지 않고 달팽이가 보이도록 조금만 어둡게 (12/02, Claude가 정함) */
+    video.backdrop.artist-video { filter: brightness(0.75); }
 
     /* 첫 화면: 모든 귀는 [ ] 이다 + 언어 고르기 (캔버스 위 DOM, 입력칸과 언어 버튼만 터치를 받음) */
     input { -webkit-user-select: text; user-select: text; touch-action: manipulation; }

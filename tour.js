@@ -15,17 +15,18 @@
 // spectrum은 음량 보정용 대략적 기울기. 버튼 글자는 copy.js의 labelKey, 작가 곡은 그 아래 작게 곡 제목(titleKey)
 const TOUR_PLACES = [
   // 원우리: 12/01 작가 곡 적용. 소리는 ⑥ 방향별 바이노럴(wonwooriFile), 영상은 아직 없어 임시 영상 유지 (사용자 선택)
-  { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/wonwoori/az000.m4a', video: './media/video/water-road.mp4', spectrum: 'pink' },
-  // 쿠빈·콜라보: 12/02 작가 곡 적용(원본 render/felix-2026-12-01, 변환 scripts/prepare-felix.sh). 영상은 아직 없어 임시 영상 유지 (Claude가 정함, 원우리와 같은 방식)
-  { labelKey: 'artist.felix',         titleKey: 'track.felix',    key: 'felix',    audio: './media/audio/felix.m4a',      video: './media/video/car.mp4',        spectrum: 'pink' },  // 영상 임시: 차
-  { labelKey: 'artist.collaboration', titleKey: 'track.collab',   key: 'collab',   audio: './media/audio/collab.m4a',     video: './media/video/walk-stair.mp4', spectrum: 'pink' },  // 영상 임시: 계단 걷기
+  { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/wonwoori/az000.m4a', video: './media/video/water-road.mp4', spectrum: 'pink', gainDb: 6 }, // 12/02 작가 요청: 다른 곡보다 6 dB 크게 (꼭대기 한도로 실제 +5.6 dB)
+  // 쿠빈·콜라보: 12/02 작가 곡·영상 적용(원본 render/felix-2026-12-01, 변환 scripts/prepare-felix.sh).
+  // 영상은 곡과 같은 길이의 스펙트로그램이라 곡 재생 시간에 맞춰 돌고(syncVideo), 흑백·대비 필터 없이 보임(artistVideo) (Claude가 정함)
+  { labelKey: 'artist.felix',         titleKey: 'track.felix',    key: 'felix',    audio: './media/audio/felix.m4a',      video: './media/video/felix.mp4',  spectrum: 'pink', syncVideo: true },
+  { labelKey: 'artist.collaboration', titleKey: 'track.collab',   key: 'collab',   audio: './media/audio/collab.m4a',     video: './media/video/collab.mp4', spectrum: 'pink', syncVideo: true },
   { labelKey: 'place.water',    key: 'water',    audio: './media/audio/water.m4a',    video: './media/video/water.mp4',    spectrum: 'pink' },  // 당현천 물소리
   { labelKey: 'place.train-go', key: 'train-go', audio: './media/audio/train-go.m4a', video: './media/video/train-go.mp4', spectrum: 'brown' }, // 중계역 지하철
   { labelKey: 'place.car-move', key: 'car-move', audio: './media/audio/car-move.m4a', video: './media/video/car-move.mp4', spectrum: 'pink' }   // 북서울미술관 앞 지나가는 차
 ];
 const TOUR_FADE = 1.2;          // 장소 사이 소리 크로스페이드 (초)
 const SEND_WALK_MS = 4200;      // 보내기: 화면 밖으로 기어 나가는 시간
-const SEND_HOLD_MS = 60000;     // QR·크레딧은 1분 뒤 자동 복귀 (12/02 사용자 확정)
+const SEND_HOLD_MS = 300000;    // QR·크레딧은 5분 뒤 자동 복귀 (12/02 작가 요청: QR 찍을 시간 넉넉히. 예전 1분)
 const TOWER_CARD_GUARD_MS = 1500; // QR 화면이 뜨자마자 잘못 눌러 넘어가지 않게 기다리는 시간
 // 6곡의 실제 재생이 모두 끝나면 QR·크레딧으로 이동합니다.
 const TOWER_FALLBACK_MS = 60000;
@@ -165,7 +166,26 @@ function stopTourAudio() {
   const now = getAudioContext().currentTime;
   previous.gain.gain.setTargetAtTime(0, now, .005);
   try { previous.source.stop(now + .02); } catch {}
-  setTimeout(() => { previous.source.disconnect(); previous.gain.disconnect(); }, 30);
+  const orig = previous.orig;
+  if (orig) { orig.gain.gain.setTargetAtTime(0, now, .005); try { orig.source.stop(now + .02); } catch {} }
+  setTimeout(() => {
+    previous.source.disconnect(); previous.gain.disconnect();
+    if (orig) { orig.source.disconnect(); orig.gain.disconnect(); }
+  }, 30);
+}
+
+// 원우리 곡: 슬라이더 '원래 소리' 쪽은 ⑥과 상관없이 정면 원본(az000), '내 귀' 쪽은 ⑥ 방향 파일 (12/02 작가 확정).
+// 두 파일을 같은 시점에 함께 재생하고 슬라이더 위치로 같은 파워 크로스페이드. 정면이면(az000) 한 파일만
+function tourMixGains(level) {
+  const p1 = window.GlobalState.part1;
+  const mix = typeof p1.eqMix === 'number' ? p1.eqMix : (p1.isBypassed ? 0 : 1);
+  return { mine: level * Math.sin(mix * Math.PI / 2), orig: level * Math.cos(mix * Math.PI / 2) };
+}
+function applyTourMix() {
+  if (!tourAudio || !tourAudio.orig) return;
+  const g = tourMixGains(tourAudio.level), now = getAudioContext().currentTime;
+  tourAudio.gain.gain.setTargetAtTime(g.mine, now, .03);
+  tourAudio.orig.gain.gain.setTargetAtTime(g.orig, now, .03);
 }
 function ensureTourAudio() {
   const tour = tourState();
@@ -176,10 +196,19 @@ function ensureTourAudio() {
   const offset = tourAudio ? tourElapsed() : 0;
   stopTourAudio();
   const context = getAudioContext(), source = context.createBufferSource(), gain = context.createGain();
+  const level = sampleLevels[tourPlace().key];
   source.buffer = sample.buffer;
-  gain.gain.value = sampleLevels[tourPlace().key];
   source.connect(gain); gain.connect(lowShelfFilter.input);
-  const playback = tourAudio = { source, gain, startedAt: context.currentTime, duration: sample.buffer.duration, offset, ended: false };
+  const playback = tourAudio = { source, gain, level, startedAt: context.currentTime, duration: sample.buffer.duration, offset, ended: false, orig: null };
+  const base = tourPlace().key === 'wonwoori' && wonwoori.base && wonwoori.base !== sample && wonwoori.base.buffer;
+  if (base) {
+    const o = { source: context.createBufferSource(), gain: context.createGain() };
+    o.source.buffer = base;
+    o.source.connect(o.gain); o.gain.connect(lowShelfFilter.input);
+    playback.orig = o;
+    const g = tourMixGains(level);
+    gain.gain.value = g.mine; o.gain.gain.value = g.orig;
+  } else gain.gain.value = level;
   source.onended = () => {
     if (tourAudio !== playback || tour.sendAt !== null) return;
     if (tourElapsed() < playback.duration - .05) { playback.offset = tourElapsed(); playback.ended = true; return; }
@@ -189,7 +218,10 @@ function ensureTourAudio() {
     do { tour.index = (tour.index + 1) % TOUR_PLACES.length; } while (tour.completed.includes(tour.index));
     enterPlace();
   };
-  source.start(0, Math.min(offset, Math.max(0, playback.duration - .001)));
+  const at = Math.min(offset, Math.max(0, playback.duration - .001)), when = context.currentTime + .01;
+  source.start(when, at);
+  if (playback.orig) playback.orig.source.start(when, Math.min(at, Math.max(0, playback.orig.source.buffer.duration - .001)));
+  setTimeout(syncBackdrop, 20); // 작가 영상은 곡 시작과 함께 그 자리로
 }
 
 /**
@@ -276,9 +308,9 @@ function stopTour() {
  * 소리는 Web Audio 쪽 녹음이 내므로 영상은 항상 음소거. iOS는 muted + playsinline이어야 자동재생된다.
  */
 function setupBackdrops() {
-  TOUR_PLACES.forEach(({ key, video }) => {
+  TOUR_PLACES.forEach(({ key, video, syncVideo }) => {
     const v = document.createElement('video');
-    v.className = 'backdrop';
+    v.className = syncVideo ? 'backdrop artist-video' : 'backdrop';
     v.src = video;
     v.muted = true;
     v.loop = true;
@@ -361,6 +393,7 @@ function watchBackdrop() {
   backdropWatch.t += Math.min(deltaTime, 100) / 1000;
   if (backdropWatch.t < 1) return;
   backdropWatch.t = 0;
+  syncBackdrop();
 
   if (v.paused) {
     playBackdrop(v);
@@ -377,6 +410,19 @@ function watchBackdrop() {
     backdropWatch.stalled = 0;
   }
   backdropWatch.lastTime = v.currentTime;
+}
+
+/**
+ * 작가 영상(스펙트로그램)을 지금 곡의 재생 시간에 맞춤. 0.25초 넘게 어긋나면 그 자리로 옮김 (12/02).
+ * 곡이 울리는 동안만 맞추고, 곡 사이·멈춤에서는 건드리지 않음
+ */
+function syncBackdrop() {
+  const place = TOUR_PLACES.find((p) => p.key === backdropKey);
+  const v = backdropVideos[backdropKey];
+  if (!place || !place.syncVideo || !v || !tourAudio || tourAudio.ended || tourPlace().key !== backdropKey) return;
+  if (!(v.readyState >= 1) || !Number.isFinite(v.duration)) return;
+  const want = Math.min(tourElapsed(), Math.max(0, v.duration - 0.05));
+  if (Math.abs(v.currentTime - want) > 0.25) v.currentTime = want;
 }
 
 /**

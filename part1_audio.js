@@ -165,7 +165,10 @@ function connectSample(key) {
   s.connect(lowShelfFilter);
   const ch = bufferChannels(s.buffer);
   const { kRms, peak } = measureLoudness(ch, s.buffer.sampleRate);
-  sampleLevels[key] = Math.min(LOUD_TARGET / kRms, SAMPLE_PEAK_CEILING / peak);
+  // gainDb: 곡별로 기준보다 더 크게 (원우리 +6 dB, 12/02 작가 요청). 꼭대기 한도는 그대로
+  const place = typeof TOUR_PLACES !== 'undefined' && TOUR_PLACES.find((p) => p.key === key);
+  const boost = place && place.gainDb ? dbToGain(place.gainDb) : 1;
+  sampleLevels[key] = Math.min(LOUD_TARGET * boost / kRms, SAMPLE_PEAK_CEILING / peak);
   sampleSpectra[key] = measureSpectrum(ch, s.buffer.sampleRate);
 }
 

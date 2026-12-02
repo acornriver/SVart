@@ -29,10 +29,47 @@ if (mode === 'wonwoori') {
     MUSIC: async () => {
       await c.tap((await c.targets()).tracks[0]); await sleep(1500);
       note(await c.ev(`activeSourceKey === 'wonwoori' && tourAudio && !tourAudio.ended && tourAudio.source.buffer === sampleSources.wonwoori.buffer && wonwoori.az === ${want}`), '감상 원우리 칸에서 그 방향 파일이 울림');
+      // 12/02 작가 요청: 다른 곡보다 +6 dB, '원래 소리' = 정면 원본
+      const boost = await c.ev("(() => { const b = wonwoori.base.buffer; return sampleLevels.wonwoori * measureLoudness(bufferChannels(b), b.sampleRate).kRms / LOUD_TARGET; })()");
+      note(boost > 1.88 && boost < 2.0, `원우리 크기 기준 대비 +${(20 * Math.log10(boost)).toFixed(1)} dB (목표 +6, 꼭대기 한도로 +5.5 이상)`);
+      if (want !== 0) {
+        note(await c.ev('!!tourAudio.orig && tourAudio.orig.source.buffer === wonwoori.base.buffer'), '방향 파일과 정면 원본을 함께 재생');
+        await c.ev('setResultEqMix(0)'); await sleep(400);
+        const g0 = await c.ev('[tourAudio.gain.gain.value, tourAudio.orig.gain.gain.value, tourAudio.level]');
+        await c.ev('setResultEqMix(1)'); await sleep(400);
+        const g1 = await c.ev('[tourAudio.gain.gain.value, tourAudio.orig.gain.gain.value, tourAudio.level]');
+        note(g0[0] < g0[2] * 0.02 && Math.abs(g0[1] - g0[2]) < g0[2] * 0.02, `원래 소리: 방향 ${g0[0].toFixed(3)} / 정면 ${g0[1].toFixed(3)}`);
+        note(g1[1] < g1[2] * 0.02 && Math.abs(g1[0] - g1[2]) < g1[2] * 0.02, `내 귀: 방향 ${g1[0].toFixed(3)} / 정면 ${g1[1].toFixed(3)}`);
+        const drift = await c.ev('Math.abs(tourAudio.orig.source.buffer.duration - tourAudio.source.buffer.duration)');
+        note(drift < 0.01, `두 파일 길이 차 ${drift.toFixed(4)} s`);
+      }
       throw new Stop();
     } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
   await c.ev('restartFlow()'); await sleep(800);
   note(await c.ev('wonwoori.az === 0 && sampleSources.wonwoori === wonwoori.base'), '다음 관람객은 정면으로 돌아옴');
+  console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+} else if (mode === 'artistvideo') {
+  // 12/02 쿠빈·콜라보 스펙트로그램 영상: 그 곡을 고르면 그 영상이 곡 재생 시간에 맞춰 돎
+  const c = await launch(process.argv[2], {});
+  try { await visitor(c, {
+    MUSIC: async () => {
+      for (const [i, key] of [[1, 'felix'], [2, 'collab']]) {
+        await c.tap((await c.targets()).tracks[i]);
+        await c.until(`backdropKey === '${key}' && tourAudio && !tourAudio.ended && tourPlace().key === '${key}'`, 20000);
+        await c.until(`backdropVideos['${key}'].src.startsWith('blob:')`, 60000);
+        await sleep(4000);
+        const r = await c.ev(`(() => { const v = backdropVideos['${key}']; return { cls: v.className, src: v.src, dur: v.duration, vt: v.currentTime, at: tourElapsed(), paused: v.paused, op: getComputedStyle(v).opacity, f: getComputedStyle(v).filter }; })()`);
+        note(Math.abs(r.vt - r.at) < 0.5 && !r.paused && r.cls.includes('artist-video') && Math.abs(r.dur - (await c.ev(`tourAudio.duration`))) < 0.1,
+          `${key}: 영상 ${r.vt.toFixed(2)} s / 곡 ${r.at.toFixed(2)} s, 길이 ${r.dur.toFixed(1)} s, 필터 ${r.f}`);
+        // 곡을 중간으로 옮긴 뒤(멈춤 복구와 같은 경로) 영상이 따라오는지
+        await c.ev(`(() => { tourAudio.offset = 120; tourAudio.ended = true; ensureTourAudio(); })()`);
+        await sleep(2500);
+        const m = await c.ev(`[backdropVideos['${key}'].currentTime, tourElapsed()]`);
+        note(Math.abs(m[0] - m[1]) < 0.5, `${key}: 곡을 120초로 옮기면 영상도 ${m[0].toFixed(2)} s (곡 ${m[1].toFixed(2)} s)`);
+        await c.shot(`artist-${key}`);
+      }
+      throw new Stop();
+    } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
   console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
 } else if (mode === 'curator') {
   // 12/01 큐레이터 체험 피드백: 첫 화면 어디를 눌러도 시작, ②③ 달팽이 위·대각선 쓸기, 작동 표시, ④ 달팽이 몸 톡, ⑧ 두 칸, 안내 음량 노브 없음
