@@ -1572,15 +1572,17 @@ function sculptArrow(ctx, x, y, up, a) {
 function drawPitchTones(L) {
   const s = typeof part2PitchTones === 'function' ? part2PitchTones() : null;
   if (!s) return;
-  const box = 46, gapX = 120, y = headerBottomY + 34, cx = width / 2;
-  [[cx - gapX / 2 - box, s.first, t('pitch.first')], [cx + gapX / 2, s.second, t('pitch.second')]].forEach(([x, on, name]) => {
+  // 12/02 사용자 지시: 달팽이와 겹치지 않게 바닥선의 답 글자('내려갔어요/올라갔어요') 아래에 둠 (예전 자막 아래).
+  // 주소창이 보이는 높이(704)에서도 아래 자막에 닿지 않게 이름은 칸 옆에 한 줄로: 첫 음 [ ] → [ ] 두 번째 음
+  const box = 44, gapX = 110, y = cur.groundY + 56, cx = width / 2;
+  [[cx - gapX / 2 - box, s.first, t('pitch.first'), RIGHT, -14], [cx + gapX / 2, s.second, t('pitch.second'), LEFT, box + 14]].forEach(([x, on, name, align, dx]) => {
     push();
     stroke(...(on ? COLORS.accent : COLORS.ink));
     strokeWeight(3);
     if (on) fill(...COLORS.accent); else noFill();
     rect(x, y, box, box, 4);
     pop();
-    label(name, x + box / 2, y + box + 10, { size: 16, weight: 500, c: on ? COLORS.accent : COLORS.mute, align: CENTER, valign: TOP });
+    label(name, x + dx, y + box / 2, { size: 18, weight: 500, c: on ? COLORS.accent : COLORS.mute, align });
   });
   label('→', cx, y + box / 2, { family: FONT.mono, size: 30, c: COLORS.ink, align: CENTER });
 }
