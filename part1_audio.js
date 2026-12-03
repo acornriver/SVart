@@ -757,6 +757,7 @@ function startRegisterTrial() {
   reg.order = REGISTERS.map((r) => r.id);
   reg.playOrder = [1, 0, 2]; // 화면 A(저)·B(중)·C(고), 처음 재생만 B→A→C (사용자 확정 2026-11-09)
   reg.selectedCard = -1;
+  reg.blockedTap = null;
   reg.playingCard = -1;
   reg.isAutoPlaying = true;
   introRegister();
@@ -793,7 +794,7 @@ async function playAllRegisterCards() {
 
 async function tapRegisterCard(i) {
   const reg = window.GlobalState.part1.register;
-  if (reg.isAutoPlaying) return;
+  if (reg.isAutoPlaying) { reg.blockedTap = { i, at: millis() }; return; } // 자동 재생 중엔 고르지 않고 누른 글자만 깜빡 (12/03)
 
   reg.selectedCard = i;
   const token = ++registerPlayToken;

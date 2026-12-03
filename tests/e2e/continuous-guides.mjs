@@ -54,9 +54,18 @@ try {
   await c.drag(300,0);
   assert.equal(await c.ev("GlobalState.part2.roll === 0 && GlobalState.part2.moved === 0 && GlobalState.part2.trial.index === 1"),true,'⑦ 소리 중에 움직임');
   await c.until("GlobalState.part2.phase === 'answer'",20000);
+  await c.drag(200,0); await sleep(300); // 화면 폭의 약 20%: 12/03부터 답이 아님(25% 이상)
+  assert.equal(await c.ev("GlobalState.part2.trial.index === 1 && GlobalState.part2.phase === 'answer' && GlobalState.part2.roll === 0"),true,'⑦ 20%만 밀었는데 답이 됨');
   await c.drag(300,0);
   await c.until("GlobalState.part2.trial.index === 2",5000);
-  console.log('✓ ⑦ 소리 중 이동 막힘, 끝난 뒤 답');
+  console.log('✓ ⑦ 소리 중 이동 막힘, 끝난 뒤 25% 넘게 밀어야 답');
+  // ④ 자동 재생 중 A/B/C를 누르면 고르지 않고 글자만 깜빡
+  await c.ev("hushVoice();goToStep(3)");
+  await c.until('GlobalState.part1.register.isAutoPlaying && GlobalState.part1.register.playingCard >= 0',40000);
+  await c.ev('tapRegisterCard(2)');
+  assert.equal(await c.ev('GlobalState.part1.register.selectedCard === -1 && GlobalState.part1.register.blockedTap.i === 2'),true);
+  await c.shot('register-blink');
+  console.log('✓ ④ 자동 재생 중 누름 → 고르지 않고 글자 깜빡');
   // 감상: 작가 곡 세 개만 끝까지 들으면 보내기. 북서울 소리를 골라도 그 뒤 작가 곡으로 돌아감
   await c.ev(`hushVoice();window.order=[];const originalEnter=enterPlace;enterPlace=function(){order.push(tourState().index);originalEnter()};
     TOUR_PLACES.forEach(p=>{sampleSources[p.key].buffer=getAudioContext().createBuffer(1,22050,44100)});goToStep(9);`);

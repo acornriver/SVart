@@ -117,9 +117,9 @@ export async function visitor(c, hooks = {}, { send = true } = {}) {
   await c.stage('PART2_CENTER');
   for (let i = 0; i < 2; i++) { await c.until("GlobalState.part2.phase === 'adjusting'"); if (!i) await hook('PART2_CENTER'); await c.drag(i ? -180 : 150, 0); await c.confirm(); }
   await c.stage('PART2_EAR');
-  for (let i = 1; i <= 3; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); if (i === 1) await hook('PART2_EAR'); await c.drag(Math.random() < 0.5 ? 250 : -250, 0); }
+  for (let i = 1; i <= 3; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); if (i === 1) await hook('PART2_EAR'); await c.drag(Math.random() < 0.5 ? 340 : -340, 0); }
   await c.stage('PART2_PITCH');
-  for (let i = 1; i <= 6; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); if (i === 1) await hook('PART2_PITCH'); await c.drag(Math.random() < 0.5 ? 250 : -250, 0); }
+  for (let i = 1; i <= 6; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); if (i === 1) await hook('PART2_PITCH'); await c.drag(Math.random() < 0.5 ? 340 : -340, 0); }
   await c.stage('RESULT'); await hook('RESULT_START');
   await c.until("GlobalState.part1.resultPhase === 'ready'", 60000); await c.ready(); await c.until('!resultAction.hidden'); await hook('RESULT');
   await c.tap((await c.targets()).analysisNext);

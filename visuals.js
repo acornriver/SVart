@@ -1704,7 +1704,9 @@ function drawGuides(L) {
         line(p.x, y + 14, p.x, lineEnd);
         drawingContext.setLineDash([]);
       }
-      label(registerLetters()[i], p.x, y, { family: FONT.mono, size: 32, weight: 700, c: on || playing ? COLORS.accent : COLORS.ink, a: reg.isAutoPlaying && !playing ? 110 : 255, align: CENTER });
+      // 자동 재생 중에 누른 글자는 0.45초 동안 잠깐 밝게 (누른 건 알지만 아직 고르지 않음. 12/03 사용자 선택)
+      const blink = reg.blockedTap && reg.blockedTap.i === i ? constrain(1 - (millis() - reg.blockedTap.at) / 450, 0, 1) : 0;
+      label(registerLetters()[i], p.x, y, { family: FONT.mono, size: 32, weight: 700, c: on || playing ? COLORS.accent : COLORS.ink, a: reg.isAutoPlaying && !playing ? 110 + 145 * blink : 255, align: CENTER });
     });
     if (reg.isAutoPlaying) hints.push(t('hint.listening'));
     else {
@@ -1865,8 +1867,11 @@ function drawResultControls(L, a) {
   const boxes = resultTrackBoxes(L);
   const lastBox = boxes[boxes.length - 1];
   const progressY = lastBox.y + lastBox.h + 13;
-  label(`${selected + 1} / ${TOUR_PLACES.length}  ·  ${clock(elapsed)} / ${clock(duration)}`, L.m, progressY, { size: 15, family: FONT.mono, a, align: LEFT });
-  const progressX = L.m + 250, progressW = Math.max(1, width - L.m - progressX);
+  // 진행 표시: 작가 곡이면 '작가 곡 n / 3', 북서울 소리면 시간만 (12/03 사용자 선택. 자동 보내기가 작가 세 곡 기준)
+  const req = TOUR_REQUIRED.indexOf(selected);
+  const trackNo = req >= 0 ? `${t('music.artistTrack')} ${req + 1} / ${TOUR_REQUIRED.length}  ·  ` : '';
+  label(`${trackNo}${clock(elapsed)} / ${clock(duration)}`, L.m, progressY, { size: 15, family: FONT.mono, a, align: LEFT });
+  const progressX = L.m + 330, progressW = Math.max(1, width - L.m - progressX);
   push(); noStroke(); fill(...COLORS.line, a); rect(progressX, progressY - 1, progressW, 3);
   fill(...COLORS.accent, a); rect(progressX, progressY - 1, progressW * constrain(elapsed / Math.max(1, duration), 0, 1), 3); pop();
 

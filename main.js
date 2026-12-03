@@ -222,7 +222,8 @@ function pointerDown(px, py) {
   // ⑤ 누른 시각이 답이라 손가락이 닿는 순간 바로 처리
   if (part2Tap()) return;
 
-  const onSnail = hitSnail(px, py);
+  // ④는 A/B/C 고르는 자리(몸 밖)를 꾹 눌러도 넘어가지 않게, 몸만 달팽이로 침
+  const onSnail = hitSnail(px, py) && !(window.GlobalState.currentStage === 'PART1_REGISTER' && registerSpotAt(px, py) >= 0);
   const holdBypass = window.GlobalState.currentStage === 'MUSIC' && !onSnail;
   pointer = {
     x0: px, y0: py, x: px, y: py, lastX: px, lastY: py, t0: millis(),
@@ -294,12 +295,7 @@ function tapAt(px, py, pressedMs) {
       tapRegisterCard(spot);
       return;
     }
-    // 몸을 톡 = 다음으로 (12/02 사용자 지시). 고른 음역이 있고 안내가 끝났을 때만, 꾹과 같은 확정 연출
-    if (hitSnail(px, py) && canHoldConfirm()) {
-      triggerConfirmFx(px, py);
-      confirmRegister();
-      return;
-    }
+    // 몸 톡은 넘어가지 않음. 다른 단계처럼 몸을 꾹 눌러야 다음으로 (12/03 사용자 선택: 껍질을 고르다 몸을 스치면 넘어가 버렸음)
   }
   if (pressedMs < REPLAY_TAP_MS && (hitSnail(px, py) || hitAntenna(px, py)) && canReplay()) {
     replayPart2(); // ④는 A/B/C를 눌러 다시 들음 (canReplay가 false)

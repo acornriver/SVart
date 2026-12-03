@@ -135,10 +135,15 @@ if (mode === 'wonwoori') {
       await c.tap({ x: sp[i].x, y: await backY(sp[i].x) }); await sleep(150);
       note(await c.ev(`GlobalState.part1.register.selectedCard === ${i} && GlobalState.currentStage === 'PART1_REGISTER'`), `${tag}: ④ 등 위 ${'ABC'[i]} 자리 톡 → ${'ABC'[i]} 선택, 확정 안 됨`);
     }
-    // 12/03 '꼭 필요할 때만 잠그기': 세 소리를 다 듣고 골랐으면 안내 중이어도 몸 톡으로 다음
+    // 12/03: 몸 톡으로는 넘어가지 않음, 고르는 자리(몸 밖)를 꾹 눌러도 넘어가지 않음, 몸을 꾹 = 다음 (안내 중이어도)
+    await c.tap({ x: sp[0].x, y: body }); await sleep(200);
+    note(await c.ev("GlobalState.currentStage === 'PART1_REGISTER' && GlobalState.part1.register.selectedCard === 1"), `${tag}: ④ 몸 톡 → 넘어가지 않음`);
+    { const p = { x: sp[1].x, y: await backY(sp[1].x) }; await c.down(p); await sleep(1200); await c.up(p); await sleep(200); }
+    note(await c.ev("GlobalState.currentStage === 'PART1_REGISTER'"), `${tag}: ④ 등 위(고르는 자리)를 꾹 → 넘어가지 않음`);
     const midGuide = await c.ev('voiceBusy()');
-    await c.tap({ x: sp[0].x, y: body }); await c.stage('PART2_SENSITIVITY', 3000);
-    note(await c.ev("GlobalState.userEQProfile.registerPeak.register === 'MID'"), `${tag}: ④ 몸 톡 → 고른 음역(B)으로 다음 단계 (안내 중: ${midGuide})`);
+    { const p = { x: sp[0].x, y: body }; await c.down(p); await sleep(1200); await c.up(p); }
+    await c.stage('PART2_SENSITIVITY', 3000);
+    note(await c.ev("GlobalState.userEQProfile.registerPeak.register === 'MID'"), `${tag}: ④ 몸을 꾹 → 고른 음역(B)으로 다음 단계 (안내 중: ${midGuide})`);
     if (!touch) {
       await c.until("GlobalState.part2.phase === 'adjusting'", 30000); await c.drag(200, 0); await c.confirm();
       // 12/03: ⑥ 덜 돌리고 꾹 → 옅은 고리(대기), 돌린 뒤 꾹 → 빨간 고리가 차오름
@@ -146,9 +151,15 @@ if (mode === 'wonwoori') {
       { const s = (await c.targets()).snail; await c.down(s); await sleep(400); const w = await c.ev('getHold()'); await c.up(s); await sleep(100);
         note(!!w && w.waiting === true, `⑥ 돌리기 전 꾹 → 옅은 대기 고리 (${JSON.stringify(w)})`); }
       for (let i = 0; i < 2; i++) { await c.until("GlobalState.part2.phase === 'adjusting'"); await c.drag(i ? -180 : 150, 0);
-        if (i === 0) { const s = (await c.targets()).snail; await c.down(s); await sleep(500); const h = await c.ev('getHold()'); note(!!h && !h.waiting && h.progress > 0, `⑥ 돌린 뒤 꾹 → 고리 차오름 (안내 중: ${await c.ev('voiceBusy()')})`); await sleep(700); await c.up(s); await sleep(100); }
-        else await c.confirm(); }
-      for (let i = 1; i <= 3; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); await c.drag(250, 0); }
+        if (i === 0) {
+          // 12/03: 1회차는 안내 중이면 옅은 고리(대기), 안내가 끝나면 빨간 고리가 차오름
+          const s = (await c.targets()).snail;
+          if (await c.ev('voiceBusy()')) { await c.down(s); await sleep(400); const w = await c.ev('getHold()'); await c.up(s); await sleep(100); note(!!w && w.waiting, `⑥ 1회차 안내 중 꾹 → 옅은 고리, 안 넘어감`); }
+          await c.ready(); await c.down(s); await sleep(500); const h = await c.ev('getHold()'); note(!!h && !h.waiting && h.progress > 0, `⑥ 1회차 안내 뒤 꾹 → 고리 차오름`); await sleep(700); await c.up(s); await sleep(100);
+        } else {
+          const busy = await c.ev('voiceBusy()'); await c.confirm(); note(true, `⑥ 2회차 확정 (안내 중: ${busy})`);
+        } }
+      for (let i = 1; i <= 3; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); await c.drag(340, 0); }
       await c.stage('PART2_PITCH');
       await c.until("GlobalState.part2.phase === 'playing'", 30000);
       let seen = { first: false, second: false };

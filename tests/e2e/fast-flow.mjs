@@ -167,7 +167,7 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
         await until("GlobalState.part2.phase === 'answer'");
       }
     }
-    await drag(i === 2 ? 250 : -250, 0);
+    await drag(i === 2 ? 340 : -340, 0);
   }
   await stage('PART2_PITCH');
   for (let i = 1; i <= 6; i++) {
@@ -182,7 +182,7 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
     }
     const order = await ev('GlobalState.part2.trial.order');
     const direction = (order === 'AB' ? -1 : 1) * (i === 4 ? -1 : 1);
-    await drag(direction * 250, 0);
+    await drag(direction * 340, 0);
   }
   await until("MemeFX.activeKey() === 'reveal'");
   await sleep(180); await shot('fast-meme-reveal');

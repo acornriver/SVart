@@ -31,7 +31,7 @@ const P2_CAL = 90;                 // 0 dBFS 사인파가 헤드폰에서 몇 dB
 const P2_TIMING = { leadMs: 1000, gapMs: 600 }; // leadMs: 안내가 끝나고 검사 소리까지 (지시문: 1초 뒤)
 const PART2_ROLL_SPAN = 2.4;       // 화면 너비만큼 굴렸을 때 바뀌는 양 (-1 ~ 1 전체가 2)
 const PART2_SNAP = 0.85;          // 손을 떼면 껍질이 자리 잡는 곳 (왼쪽 -, 오른쪽 +)
-const PART2_SIDE_THRESHOLD = 0.3; // 이보다 덜 굴리면 아직 고르지 않은 것
+const PART2_SIDE_THRESHOLD = 0.6; // 이보다 덜 굴리면 아직 고르지 않은 것 (화면 폭의 25%. 12/03 사용자 선택: 0.3(약 12%)은 툭 밀어도 답이 됐음)
 const PART2_MOVE_THRESHOLD = 0.25; // 이만큼은 굴려야 확정 가능
 const CENTER_DEG_PER_WIDTH = 300;  // ⑥ 화면 너비만큼 쓸면 머리 둘레를 이만큼 돎
 const CENTER_SIDE_DEG = 5;         // ⑥ 치우침이 이 안이면 코드에서 C(가운데)
@@ -862,7 +862,8 @@ function canConfirmPart2() {
   const p2 = part2State();
   const stage = window.GlobalState.currentStage;
   if (stage === 'PART2_SENSITIVITY') return p2.phase === 'adjusting' && p2.moved >= PART2_MOVE_THRESHOLD;
-  if (stage === 'PART2_CENTER') return p2.phase === 'adjusting' && p2.moved >= CENTER_TEST.minMoveDeg;
+  // ⑥ 1회차는 시작 안내('두 번 해볼게요'·'길게 눌러주세요')가 끝난 뒤에 확정 (12/03 사용자 선택). 2회차는 바로
+  if (stage === 'PART2_CENTER') return p2.phase === 'adjusting' && p2.moved >= CENTER_TEST.minMoveDeg && (p2.trial.index > 1 || !voiceBusy());
   if (stage === 'PART2_EAR' || stage === 'PART2_PITCH') return p2.phase === 'answer' && p2.moved >= PART2_MOVE_THRESHOLD && rollSide(p2.roll) !== null;
   return false;
 }
