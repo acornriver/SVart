@@ -118,6 +118,7 @@ function nextVoiceLine(run) {
   let id = voiceQueue.shift();
   while (typeof id === 'function') { id(true); id = voiceQueue.shift(); }
   if (!id) {
+    if (voiceNow !== null) voiceIdleAt = millis();
     voiceNow = null;
     setVoiceDuck(false);
     return;
@@ -150,8 +151,15 @@ function hushVoice() {
   stopVoiceSource();
   voiceQueue.forEach(item => { if (typeof item === 'function') item(false); });
   voiceQueue = [];
+  if (voiceNow !== null) voiceIdleAt = millis();
   voiceNow = null;
   setVoiceDuck(false);
+}
+
+// 안내가 마지막으로 끝난 시각 (확정 안내가 앞 안내에 바로 붙지 않게, part1_audio.js의 restingAfterAdjust)
+let voiceIdleAt = 0;
+function voiceQuietMs() {
+  return voiceBusy() ? 0 : millis() - voiceIdleAt;
 }
 
 function voiceBusy() {

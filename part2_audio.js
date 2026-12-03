@@ -614,7 +614,8 @@ function beginPart2Stage(stage) {
   p2.spin = 0;
   p2.frozenU = null;
   prepareCenter().catch(() => {}); // ⑥ 소리를 미리 읽어 둠
-  if (stage === 'PART2_SENSITIVITY' || stage === 'PART2_CENTER') {
+  // ⑥은 시작 안내와 함께 소리를 내고 조절을 받음. ⑤ 고음은 안내가 끝나고 1초 뒤 시작 (12/03 원우리 작가 QC: 안내와 고음이 겹침)
+  if (stage === 'PART2_CENTER') {
     p2.trial = p2.logic.next();
     part2Present(p2.trial);
     say(voicePlan(PART2_TESTS[stage].voice));
@@ -785,7 +786,7 @@ function isPart2Playing() {
 function updatePart2() {
   const p2 = part2State();
   if (window.GlobalState.currentStage !== 'PART2_SENSITIVITY' || p2.phase !== 'adjusting') return;
-  if (p2.moved >= PART2_MOVE_THRESHOLD && !p2.confirmGuide) {
+  if (p2.moved >= PART2_MOVE_THRESHOLD && !p2.confirmGuide && restingAfterAdjust(p2.lastDragAt)) {
     p2.confirmGuide = true;
     say(voicePlan('sensitivityConfirm'));
   }
@@ -823,7 +824,7 @@ function dragRoll(dxRatio) {
     return;
   }
   if (stage === 'PART2_EAR' || stage === 'PART2_PITCH') {
-    if (!['lead', 'playing', 'answer'].includes(p2.phase)) return;
+    if (p2.phase !== 'answer') return; // 소리가 끝나기 전에는 달팽이가 움직이지 않음 (12/03 원우리 작가 QC)
     // 끝에 닿은 채로 더 미는 것도 고르려는 동작으로 셈
     p2.moved += Math.abs(dxRatio * PART2_ROLL_SPAN);
     p2.roll = constrain(p2.roll + dxRatio * PART2_ROLL_SPAN, -1, 1);
@@ -858,10 +859,9 @@ function rollSide(roll) {
 }
 
 function canConfirmPart2() {
-  if (voiceBusy()) return false;
   const p2 = part2State();
   const stage = window.GlobalState.currentStage;
-  if (stage === 'PART2_SENSITIVITY') return p2.phase === 'adjusting' && p2.moved >= PART2_MOVE_THRESHOLD && !!p2.confirmGuide;
+  if (stage === 'PART2_SENSITIVITY') return p2.phase === 'adjusting' && p2.moved >= PART2_MOVE_THRESHOLD;
   if (stage === 'PART2_CENTER') return p2.phase === 'adjusting' && p2.moved >= CENTER_TEST.minMoveDeg;
   if (stage === 'PART2_EAR' || stage === 'PART2_PITCH') return p2.phase === 'answer' && p2.moved >= PART2_MOVE_THRESHOLD && rollSide(p2.roll) !== null;
   return false;

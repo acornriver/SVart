@@ -589,7 +589,9 @@ function bodyTopAt(px) {
 function registerSpotAt(px, py) {
   if (!lastShape || py < cur.groundY - cur.R0 * 4) return -1;
   const onShell = !!shellAt && cur.shellOn > 0.5 && Math.hypot(px - shellAt.x, py - shellAt.y) < shellAt.r + 12;
-  if (!onShell && py > bodyTopAt(px) - REGISTER_BACK_PAD) return -1; // 몸 위·안쪽·아래
+  // 몸 윤곽선 안쪽(바로 위 REGISTER_BACK_PAD 포함)만 빼고, 달팽이 밖이면 위·아래·옆 어디든 가로 위치로 고름.
+  // 예전에는 몸 아래가 빠져 A·C는 달팽이 밖에서도 눌리는데 B는 등 위 좁은 띠에서만 눌렸음 (12/03 원우리 작가 QC)
+  if (!onShell && py > bodyTopAt(px) - REGISTER_BACK_PAD && hitSnail(px, py)) return -1;
   const xs = REGISTERS.map((r) => lastShape.cx + SHELL_SPOT[r.id] * cur.R0);
   if (px < (xs[0] + xs[1]) / 2) return 0;
   if (px < (xs[1] + xs[2]) / 2) return 1;
@@ -1674,7 +1676,7 @@ function drawGuides(L) {
   const hints = [];
 
   if (PART1_ADJUST[stage]) {
-    if (!gs.part1.hasMoved && !inputLocked() && stage === 'PART1_VOLUME') { // ②③은 drawAdjustFeedback의 선 화살표 (12/02)
+    if (!inputLocked() && stage === 'PART1_VOLUME') { // ①은 조절한 뒤에도 계속 보임 (12/03 원우리 작가 QC). ②③은 drawAdjustFeedback의 선 화살표 (12/02)
       const ax = stage === 'PART1_LOW' ? cur.cx - R0 * 1.6 : stage === 'PART1_HIGH' ? cur.cx + R0 * 1.4 : cur.cx;
       const top = cur.groundY - R0 * (stage === 'PART1_VOLUME' ? 1.9 : 1.5) - (stage === 'PART1_VOLUME' ? 56 : 0); // ①은 글자가 붙어 달팽이에 닿지 않게 조금 위로
       label('↑', ax, top - 34 + bob, { family: FONT.mono, size: 64, c: COLORS.accent, a: arrowA, align: CENTER });
@@ -1777,6 +1779,17 @@ function drawHints(L, hints) {
 // 꾹 누르는 동안 손끝 둘레에 빨간 고리가 차오름. 다 차면 확정 (main.js의 getHold())
 function drawHoldRing() {
   const h = getHold();
+  if (h && h.waiting) { // 아직 확정할 수 없을 때(안내 중, 덜 조절함) 누른 것은 알 수 있게 옅은 고리만 (12/03 원우리 작가 QC: ⑥ 꾹 눌러도 고리가 안 보임)
+    const ctx = drawingContext;
+    ctx.save();
+    ctx.strokeStyle = rgba(COLORS.line, 0.35);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, HOLD_RING, 0, TWO_PI);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
   if (!h || h.progress <= 0) return;
   const ctx = drawingContext;
   ctx.save();
@@ -1816,7 +1829,7 @@ function drawMusic(L) {
   if (a > 1) {
     push();
     drawingContext.globalAlpha = a / 255;
-    drawHints(L, [currentLang() === 'ko' ? '여섯 곡을 모두 들으면 QR·크레딧으로 이동해요.' : 'After all six tracks, your QR code and credits will appear.']);
+    drawHints(L, [currentLang() === 'ko' ? '작가 세 곡을 모두 들으면 QR·크레딧으로 이동해요.' : 'After the three artist tracks, your QR code and credits will appear.']);
     pop();
   }
 

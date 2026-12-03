@@ -274,6 +274,7 @@ function pointerUp() {
   const p = pointer;
   pointer = null;
   lastActivity = millis();
+  fingerUpAt = millis();
   const stage = window.GlobalState.currentStage;
 
   if (p.mode === 'pet') { releaseResultSnail(); return; }
@@ -319,6 +320,7 @@ function pointerCancel() {
   const p = pointer;
   pointer = null;
   lastActivity = millis();
+  fingerUpAt = millis();
   const stage = window.GlobalState.currentStage;
   if (p.mode === 'pet') releaseResultSnail();
   if (stage === 'MUSIC' && p.holdBypass) setResultEqMix(p.prevEqMix);
@@ -331,9 +333,9 @@ function pointerCancel() {
 function canHoldConfirm() {
   const gs = window.GlobalState;
   const stage = gs.currentStage;
-  if (voiceBusy() || inputLocked()) return false; // 말이 끝나기 전에 닿아 있던 손가락으로 넘어가지 않게
+  if (inputLocked()) return false; // 화면 전환(밈 효과) 중. 안내 음성은 확정을 막지 않음 (12/03 '꼭 필요할 때만 잠그기')
   if (PART1_ADJUST[stage]) return canConfirmAdjust();
-  if (stage === 'PART1_REGISTER') return gs.part1.register.selectedCard >= 0 && !gs.part1.register.isAutoPlaying && !!voiceCue.picked;
+  if (stage === 'PART1_REGISTER') return gs.part1.register.selectedCard >= 0 && !gs.part1.register.isAutoPlaying;
   if (stage === 'PART2_CENTER' || stage === 'PART2_SENSITIVITY') return canConfirmPart2(); // ⑦⑧은 손을 떼면 답 (releaseRoll)
   return false;
 }
@@ -342,9 +344,24 @@ function holdReady() {
   return !!pointer && pointer.mode === 'pending' && pointer.onSnail && pointer.canHold && canHoldConfirm();
 }
 
+// 달팽이를 누르고 있지만 아직 확정할 수 없는 때(안내 중, 덜 조절함). 확정할 수 있게 되면 그때부터 고리가 차오름 (12/03)
+function holdWaiting() {
+  return !!pointer && pointer.mode === 'pending' && pointer.onSnail && !holdReady() && holdStage();
+}
+
+function holdStage() {
+  const stage = window.GlobalState.currentStage;
+  return !!PART1_ADJUST[stage] || stage === 'PART1_REGISTER' || stage === 'PART2_SENSITIVITY' || stage === 'PART2_CENTER';
+}
+
 function updateHold() {
   if (pointer && portraitBlocked()) pointerCancel(); // 누르던 중에 세로로 돌리면 손가락을 놓은 것으로
   if (pointer && !['voice', 'pet'].includes(pointer.mode) && inputLocked()) pointer = null; // 결과 달팽이 놀이는 안내를 방해하지 않음
+  // 안내가 끝나기 전부터 누르고 있던 손가락: 확정할 수 있게 된 순간부터 고리를 처음부터 채움 (끝나자마자 넘어가지 않게)
+  if (pointer && pointer.mode === 'pending' && pointer.onSnail && !pointer.canHold && canHoldConfirm()) {
+    pointer.canHold = true;
+    pointer.t0 = millis();
+  }
   if (!holdReady()) return;
   if (millis() - pointer.t0 < HOLD_MS) return;
   pointer.mode = 'done';
@@ -355,8 +372,18 @@ function updateHold() {
   else if (stage.startsWith('PART2_')) confirmPart2();
 }
 
+// 손가락이 화면에 닿아 있는지 (확정 안내는 손을 뗀 뒤에 나옴)
+function fingerDown() {
+  return !!pointer;
+}
+let fingerUpAt = 0; // 마지막으로 손을 뗀 시각 (확정 안내는 손을 뗀 뒤 쉬는 동안)
+function lastFingerUpAt() {
+  return fingerUpAt;
+}
+
 // 비주얼용: 꾹 누르는 중이면 { x, y, progress 0~1 }
 function getHold() {
+  if (holdWaiting() && millis() - pointer.t0 >= 120) return { x: pointer.x0, y: pointer.y0, waiting: true };
   if (!holdReady()) return null;
   const elapsed = millis() - pointer.t0;
   if (elapsed < 120) return null; // 톡과 구분: 잠깐 누를 때는 고리를 안 보임

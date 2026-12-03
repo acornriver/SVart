@@ -68,13 +68,13 @@ if (mode === 'wonwoori') {
   const c = await launch(process.argv[2], {});
   try { await visitor(c, {
     MUSIC: async () => {
-      for (const [i, key] of [[1, 'felix'], [2, 'collab']]) {
+      for (const [i, key] of [[0, 'wonwoori'], [1, 'felix'], [2, 'collab']]) {
         await c.tap((await c.targets()).tracks[i]);
         await c.until(`backdropKey === '${key}' && tourAudio && !tourAudio.ended && tourPlace().key === '${key}'`, 20000);
         await c.until(`backdropVideos['${key}'].src.startsWith('blob:')`, 60000);
         await sleep(4000);
         const r = await c.ev(`(() => { const v = backdropVideos['${key}']; return { cls: v.className, src: v.src, dur: v.duration, vt: v.currentTime, at: tourElapsed(), paused: v.paused, op: getComputedStyle(v).opacity, f: getComputedStyle(v).filter }; })()`);
-        note(Math.abs(r.vt - r.at) < 0.5 && !r.paused && r.cls.includes('artist-video') && Math.abs(r.dur - (await c.ev(`tourAudio.duration`))) < 0.1,
+        note(Math.abs(r.vt - r.at) < 0.5 && !r.paused && r.cls.includes('artist-video') && Math.abs(r.dur - (await c.ev(`tourAudio.duration`))) < 1, // 원우리 영상은 작가 원본이 곡보다 0.47 s 짧음
           `${key}: 영상 ${r.vt.toFixed(2)} s / 곡 ${r.at.toFixed(2)} s, 길이 ${r.dur.toFixed(1)} s, 필터 ${r.f}`);
         // 곡을 중간으로 옮긴 뒤(멈춤 복구와 같은 경로) 영상이 따라오는지
         await c.ev(`(() => { tourAudio.offset = 120; tourAudio.ended = true; ensureTourAudio(); })()`);
@@ -125,18 +125,29 @@ if (mode === 'wonwoori') {
     const backY = x => c.ev(`bodyTopAt(${x}) - 30`);
     await c.tap({ x: sp[2].x, y: await backY(sp[2].x) }); await sleep(150);
     note(await c.ev('GlobalState.part1.register.selectedCard === 2 && voiceBusy()'), `${tag}: ④ 안내 중 등 위 C 자리 톡 → C 선택`);
-    await c.tap({ x: sp[0].x, y: body }); await sleep(150);
-    note(await c.ev("GlobalState.part1.register.selectedCard === 2 && GlobalState.currentStage === 'PART1_REGISTER'"), `${tag}: ④ 안내 중 몸 톡 → 음역 안 바뀜, 아직 안 넘어감`);
+    // 12/03: B도 A·C처럼 달팽이 밖(몸 아래)에서 눌림
+    const below = await c.ev('Math.max(...lastShape.pts.map(p=>p.y)) + 60');
+    for (const i of [1, 0, 2]) {
+      await c.tap({ x: sp[i].x, y: below }); await sleep(150);
+      note(await c.ev(`GlobalState.part1.register.selectedCard === ${i}`), `${tag}: ④ 몸 아래 ${'ABC'[i]} 자리 톡 → ${'ABC'[i]} 선택`);
+    }
     for (const i of [0, 1]) {
       await c.tap({ x: sp[i].x, y: await backY(sp[i].x) }); await sleep(150);
       note(await c.ev(`GlobalState.part1.register.selectedCard === ${i} && GlobalState.currentStage === 'PART1_REGISTER'`), `${tag}: ④ 등 위 ${'ABC'[i]} 자리 톡 → ${'ABC'[i]} 선택, 확정 안 됨`);
     }
-    await c.until('canHoldConfirm()', 30000);
+    // 12/03 '꼭 필요할 때만 잠그기': 세 소리를 다 듣고 골랐으면 안내 중이어도 몸 톡으로 다음
+    const midGuide = await c.ev('voiceBusy()');
     await c.tap({ x: sp[0].x, y: body }); await c.stage('PART2_SENSITIVITY', 3000);
-    note(await c.ev("GlobalState.userEQProfile.registerPeak.register !== null"), `${tag}: ④ 안내가 끝난 뒤 몸 톡 → 고른 음역(B)으로 다음 단계`);
+    note(await c.ev("GlobalState.userEQProfile.registerPeak.register === 'MID'"), `${tag}: ④ 몸 톡 → 고른 음역(B)으로 다음 단계 (안내 중: ${midGuide})`);
     if (!touch) {
-      await c.ready(); await c.drag(200, 0); await c.confirm();
-      for (let i = 0; i < 2; i++) { await c.until("GlobalState.part2.phase === 'adjusting'"); await c.drag(i ? -180 : 150, 0); await c.confirm(); }
+      await c.until("GlobalState.part2.phase === 'adjusting'", 30000); await c.drag(200, 0); await c.confirm();
+      // 12/03: ⑥ 덜 돌리고 꾹 → 옅은 고리(대기), 돌린 뒤 꾹 → 빨간 고리가 차오름
+      await c.until("GlobalState.part2.phase === 'adjusting'");
+      { const s = (await c.targets()).snail; await c.down(s); await sleep(400); const w = await c.ev('getHold()'); await c.up(s); await sleep(100);
+        note(!!w && w.waiting === true, `⑥ 돌리기 전 꾹 → 옅은 대기 고리 (${JSON.stringify(w)})`); }
+      for (let i = 0; i < 2; i++) { await c.until("GlobalState.part2.phase === 'adjusting'"); await c.drag(i ? -180 : 150, 0);
+        if (i === 0) { const s = (await c.targets()).snail; await c.down(s); await sleep(500); const h = await c.ev('getHold()'); note(!!h && !h.waiting && h.progress > 0, `⑥ 돌린 뒤 꾹 → 고리 차오름 (안내 중: ${await c.ev('voiceBusy()')})`); await sleep(700); await c.up(s); await sleep(100); }
+        else await c.confirm(); }
       for (let i = 1; i <= 3; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); await c.drag(250, 0); }
       await c.stage('PART2_PITCH');
       await c.until("GlobalState.part2.phase === 'playing'", 30000);

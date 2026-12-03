@@ -1,36 +1,71 @@
+// 정상 속도 안내·잠금 검사 (12/02, 12/03 원우리 작가 QC로 갱신)
+// node tests/e2e/continuous-guides.mjs <폴더>   (서버: python3 scripts/serve.py, 한 번에 하나씩)
 import assert from 'node:assert/strict';
 import { launch, sleep } from './qc/lib.mjs';
 const c = await launch(process.argv[2], { fast: false });
+const at = (id) => c.ev(`(window.lineAt||{})['${id}'] ?? null`);
 try {
-  await c.ev('initAudio();intro.wrap.classList.add("gone");goToStep(0); window.lines=[]; const originalLine=nextVoiceLine;nextVoiceLine=function(run){originalLine(run);if(voiceNow)lines.push(voiceNow)};');
+  await c.ev(`initAudio();intro.wrap.classList.add("gone");window.lines=[];window.lineAt={};const originalLine=nextVoiceLine;
+    nextVoiceLine=function(run){originalLine(run);if(voiceNow){lines.push(voiceNow);lineAt[voiceNow]=millis();}};goToStep(0);`);
+  // ① 안내 중에 쓸어도 안내는 이어지고, 조절 즉시 꾹 확정 가능
   const first = await c.ev('({run:voiceRun,id:voiceNow,value:adjustValue})');
   await c.drag(0,-200);
   assert.equal(await c.ev('voiceRun'),first.run);
   assert.equal(await c.ev('voiceNow'),first.id);
   assert.notEqual(await c.ev('adjustValue'),first.value);
   assert.equal(await c.ev('inputLocked()'),false);
+  await c.until('GlobalState.part1.hasMoved');
+  assert.equal(await c.ev('voiceBusy() && canHoldConfirm()'),true,'① 조절했으면 안내 중에도 꾹 확정 가능');
+  // ① 확정 안내(m1-3)는 시작 안내 바로 뒤가 아니라, 손을 떼고 쉬는 동안
   await c.until('!voiceBusy()',40000);
-  assert.ok(await c.ev("lines.includes('m1-2') && lines.includes('m1-3')"));
-  await c.ev('goToStep(2)');
-  await c.drag(0,100);
-  const initial=await c.ev('({cur:cur.R0,target:targetParams(calculateUILayout()).R0,head:cur.headG,headTarget:targetParams(calculateUILayout()).headG})');
-  await sleep(180);
-  const settled=await c.ev('({head:cur.headG})');
-  assert.ok(Math.abs(settled.head-initial.headTarget)<.04);
-  console.log('✓ drag during guide keeps current speech, queues reaction and confirmation; visual response settles within 180ms');
-  for(const lang of ['ko','en']) {
-    await c.ev(`hushVoice();GlobalState.lang='${lang}';goToStep(4);window.__guideRun=voiceRun;window.__guideId=voiceNow;`);
+  const quietFrom = await c.ev('millis()');
+  await sleep(700);
+  assert.equal(await c.ev("lines.includes('m1-3')"),false,'m1-3이 시작 안내에 바로 붙어 나옴');
+  const s = { x: c.w*0.2, y: c.h*0.5 };
+  await c.down(s); for (let k=1;k<=5;k++){ await c.move({x:s.x,y:s.y-10*k}); await sleep(40);} // 누른 채로 쉼
+  await sleep(2600);
+  assert.equal(await c.ev("lines.includes('m1-3')"),false,'손가락이 닿아 있는데 m1-3이 나옴');
+  await c.up({x:s.x,y:s.y-50}); const upAt = await c.ev('millis()');
+  await c.until("lines.includes('m1-3')",5000);
+  assert.ok((await at('m1-3')) - upAt >= 1400,'손을 뗀 뒤 쉬는 시간 없이 m1-3이 나옴');
+  console.log(`✓ ① 안내 중 조절·확정 가능, m1-3은 손을 떼고 ${(((await at('m1-3'))-upAt)/1000).toFixed(1)}초 쉰 뒤 (시작 안내가 끝나고 ${(((await at('m1-3'))-quietFrom)/1000).toFixed(1)}초)`);
+  // ② 꼬리: 안내 중에 조절해도 m2-2는 쉬는 동안 나옴
+  await c.ev('hushVoice();lines=[];lineAt={};goToStep(1)');
+  await sleep(800); await c.drag(0,-120);
+  await c.until("lines.includes('m2-2')",40000);
+  assert.ok((await at('m2-2')) - (await c.ev('GlobalState.part1.lastDragAt')) >= 1400);
+  console.log('✓ ② m2-2는 조절 후 쉬는 동안 나옴');
+  // ⑤ 고음은 안내가 끝난 뒤에만 시작. 안내 중 쓸기는 무시
+  for (const lang of ['ko','en']) {
+    await c.ev(`hushVoice();GlobalState.lang='${lang}';lines=[];goToStep(4);`);
+    await sleep(500);
+    assert.equal(await c.ev("voiceBusy() && GlobalState.part2.phase !== 'adjusting' && !sensOsc"),true,'⑤ 안내 중 고음이 나옴');
     await c.drag(300,0);
-    assert.equal(await c.ev('voiceRun === __guideRun && voiceNow === __guideId && GlobalState.part2.moved > 0'),true);
-    await c.until('GlobalState.part2.confirmGuide && !voiceBusy()',40000);
+    assert.equal(await c.ev('GlobalState.part2.moved'),0,'⑤ 안내 중 쓸기가 먹음');
+    await c.until("GlobalState.part2.phase === 'adjusting'",40000);
+    assert.equal(await c.ev('!voiceBusy() && !!sensOsc'),true);
+    await c.drag(300,0);
+    await c.until('GlobalState.part2.confirmGuide && !voiceBusy()',20000);
   }
-  console.log('✓ Korean/English high-frequency guides remain complete during adjustment');
+  console.log('✓ ⑤ 한/영 고음은 안내가 끝나고 시작, 안내 중 쓸기 무시');
+  // ⑦ 소리가 나오는 동안은 달팽이가 움직이지 않고, 끝난 뒤에만 답
+  await c.ev("hushVoice();GlobalState.lang='ko';goToStep(6)");
+  await c.until("GlobalState.part2.phase === 'playing'",40000);
+  await c.drag(300,0);
+  assert.equal(await c.ev("GlobalState.part2.roll === 0 && GlobalState.part2.moved === 0 && GlobalState.part2.trial.index === 1"),true,'⑦ 소리 중에 움직임');
+  await c.until("GlobalState.part2.phase === 'answer'",20000);
+  await c.drag(300,0);
+  await c.until("GlobalState.part2.trial.index === 2",5000);
+  console.log('✓ ⑦ 소리 중 이동 막힘, 끝난 뒤 답');
+  // 감상: 작가 곡 세 개만 끝까지 들으면 보내기. 북서울 소리를 골라도 그 뒤 작가 곡으로 돌아감
   await c.ev(`hushVoice();window.order=[];const originalEnter=enterPlace;enterPlace=function(){order.push(tourState().index);originalEnter()};
     TOUR_PLACES.forEach(p=>{sampleSources[p.key].buffer=getAudioContext().createBuffer(1,22050,44100)});goToStep(9);`);
+  await sleep(200); await c.ev('selectTourPlace(4)');
   await sleep(900); await c.shot('music');
   await c.until('towerCard && !towerCard.hidden',30000);
-  assert.deepEqual(await c.ev('order'),[0,1,2,3,4,5]);
-  assert.equal(await c.ev('tourState().completed.length'),6);
+  const order = await c.ev('order');
+  assert.deepEqual(order.slice(-4),[4,0,1,2],'순서: '+JSON.stringify(order));
+  assert.equal(await c.ev('[0,1,2].every(i=>tourState().completed.includes(i)) && !tourState().completed.includes(3) && !tourState().completed.includes(5)'),true);
   await c.shot('qr');
   await sleep(1600);await c.ev('towerCard.click()');
   assert.equal(await c.ev('GlobalState.currentStage'),'MUSIC');
@@ -41,5 +76,5 @@ try {
   await sleep(1600);await c.ev("towerCard.querySelector('.tower-home').click()");
   assert.equal(await c.ev('GlobalState.currentStage'),'INIT');
   assert.deepEqual(c.errors,[]);
-  console.log('✓ all six sources end in sequence, background tap ignored, 5-minute return and small home button; errors: none');
+  console.log('✓ 작가 세 곡 끝나면 보내기(북서울 곡 골라도), 배경 터치 무시, 5분 복귀·처음으로 버튼; errors: none');
 } finally { if(c.errors.length)console.log(c.errors); c.close(); }

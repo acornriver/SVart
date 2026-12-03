@@ -255,12 +255,12 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   await tap({ x: b.x0 + (b.x1 - b.x0) * 0.25, y: b.y });
   await check('Math.abs(GlobalState.part1.eqMix - 0.25) < 0.02', 'EQ slider did not respond');
   if (lang === 'ko') await ev("window.svartCloud = { ...(window.svartCloud || {}), sendEar: () => 'ABCDEFGHJK' }");
-  // Short decoded fixtures exercise actual source-ended sequencing for all six tracks.
+  // Short decoded fixtures exercise actual source-ended sequencing for the three artist tracks (12/03; the Bukseoul sounds are optional).
   await ev(`hushVoice(); GlobalState.tour.completed=[];
     TOUR_PLACES.forEach(p => { sampleSources[p.key].buffer = getAudioContext().createBuffer(1,22050,44100); });
     selectTourPlace(0);`);
   await until('GlobalState.tour.sendAt !== null', 15000);
-  await check('GlobalState.tour.completed.length === 6', 'All six tracks must finish before sending');
+  await check('[0,1,2].every(i => GlobalState.tour.completed.includes(i)) && GlobalState.tour.completed.length === 3', 'The three artist tracks (only) must finish before sending');
   await until('sendPortal() && sendPortal().open > 0.9'); await shot('fast-11-portal');
   await until('sendPortal() && sendPortal().swallow > 0.5');
   await check('Math.abs(lastShape.cx - sendPortal().x) < cur.R0 * 2', 'Snail did not reach the portal');

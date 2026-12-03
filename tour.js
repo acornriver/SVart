@@ -2,9 +2,9 @@
  * 청각 다변기 (Sound Variator) - 결과: 북서울 산책 + 청감타워로 보내기
  *
  * "이 달팽이가 북서울미술관 주변에 가 본다면?"
- * 결과 화면에서 개인 EQ를 입힌 북서울 주변 녹음을 여섯 곡을 끝까지 차례로 들려주고,
+ * 결과 화면에서 개인 EQ를 입힌 작가 곡 세 개를 끝까지 차례로 들려주고(북서울 소리 세 개는 골라 들을 수 있음),
  * 그 장소 영상을 캔버스 뒤에 고대비 흑백으로 깝니다. 버튼으로 고른 곡부터 남은 곡을 순서대로 재생합니다.
- * 여섯 곡을 모두 들으면 결과를 청감타워로 보내고(cloud/send.js), 달팽이가 기어 나간 뒤 QR·크레딧 화면(visuals.js의 towerCard)을 보여 주고 첫 화면으로 돌아갑니다.
+ * 작가 곡 세 개를 모두 들으면 결과를 청감타워로 보내고(cloud/send.js), 달팽이가 기어 나간 뒤 QR·크레딧 화면(visuals.js의 towerCard)을 보여 주고 첫 화면으로 돌아갑니다.
  *
  * 영상과 소리는 전시 내내 멈추면 안 됩니다: 영상은 처음에 blob으로 받아 두고, 1초마다 멈췄는지 확인해 다시 재생합니다.
  */
@@ -14,8 +14,8 @@
 // 곡이 오면 위 세 줄의 audio · video 경로만 바꾸면 됩니다. key는 소리·영상을 찾는 이름이라 그대로 둡니다.
 // spectrum은 음량 보정용 대략적 기울기. 버튼 글자는 copy.js의 labelKey, 작가 곡은 그 아래 작게 곡 제목(titleKey)
 const TOUR_PLACES = [
-  // 원우리: 12/01 작가 곡 적용. 소리는 ⑥ 방향별 바이노럴(wonwooriFile), 영상은 아직 없어 임시 영상 유지 (사용자 선택)
-  { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/wonwoori/az000.m4a', video: './media/video/water-road.mp4', spectrum: 'pink', gainDb: 4 }, // 12/02 작가 요청으로 키움. +6 dB는 ① 최대에서 피크 보호기 펌핑이 있어 +4 dB로 (사용자 선택)
+  // 원우리: 12/01 작가 곡 적용. 소리는 ⑥ 방향별 바이노럴(wonwooriFile). 영상은 12/03 작가 영상(원본 render/wonwoori-video-2026-12-02, 변환 scripts/prepare-wonwoori-video.sh), 곡 시간에 맞춰 돎
+  { labelKey: 'artist.wonwoori',      titleKey: 'track.wonwoori', key: 'wonwoori', audio: './media/audio/wonwoori/az000.m4a', video: './media/video/wonwoori.mp4', spectrum: 'pink', gainDb: 4, syncVideo: true }, // 12/02 작가 요청으로 키움. +6 dB는 ① 최대에서 피크 보호기 펌핑이 있어 +4 dB로 (사용자 선택)
   // 쿠빈·콜라보: 12/02 작가 곡·영상 적용(원본 render/felix-2026-12-01, 변환 scripts/prepare-felix.sh).
   // 영상은 곡과 같은 길이의 스펙트로그램이라 곡 재생 시간에 맞춰 돌고(syncVideo), 흑백·대비 필터 없이 보임(artistVideo) (Claude가 정함)
   { labelKey: 'artist.felix',         titleKey: 'track.felix',    key: 'felix',    audio: './media/audio/felix.m4a',      video: './media/video/felix.mp4',  spectrum: 'pink', syncVideo: true },
@@ -28,7 +28,7 @@ const TOUR_FADE = 1.2;          // 장소 사이 소리 크로스페이드 (초)
 const SEND_WALK_MS = 4200;      // 보내기: 화면 밖으로 기어 나가는 시간
 const SEND_HOLD_MS = 300000;    // QR·크레딧은 5분 뒤 자동 복귀 (12/02 작가 요청: QR 찍을 시간 넉넉히. 예전 1분)
 const TOWER_CARD_GUARD_MS = 1500; // QR 화면이 뜨자마자 잘못 눌러 넘어가지 않게 기다리는 시간
-// 6곡의 실제 재생이 모두 끝나면 QR·크레딧으로 이동합니다.
+// 작가 곡 3개(TOUR_REQUIRED)의 실제 재생이 모두 끝나면 QR·크레딧으로 이동합니다 (12/03, 예전 6곡).
 const TOWER_FALLBACK_MS = 60000;
 
 /* ---------- 원우리 곡: ⑥ 편한 자리 방향으로 곡의 정면을 돌림 (12/01, 작가·희언님 렌더) ----------
@@ -91,6 +91,13 @@ let backdropKey = null;
 let backdropWatch = { t: 0, lastTime: -1, stalled: 0 };
 let sendTimers = [];
 
+// 자동 보내기 전에 끝까지 들어야 하는 곡: 작가 곡 세 개(윗줄). 북서울 소리 세 개는 골라 들을 수 있지만 순서에 넣지 않음 (12/03 사용자 지시. 예전 12/02엔 여섯 곡 모두)
+const TOUR_REQUIRED = TOUR_PLACES.map((p, i) => (p.labelKey.startsWith('artist.') ? i : -1)).filter((i) => i >= 0);
+function tourAllDone() {
+  const done = tourState().completed || [];
+  return TOUR_REQUIRED.every((i) => done.includes(i));
+}
+
 function tourState() {
   return window.GlobalState.tour;
 }
@@ -143,7 +150,7 @@ function selectTourPlace(index) {
 function updateTour() {
   const tour = tourState();
   if (tour.sendAt !== null) return;
-  if (tour.completed.length === TOUR_PLACES.length) {
+  if (tourAllDone()) {
     if (!voiceBusy()) sendToTower();
     return;
   }
@@ -192,7 +199,7 @@ function applyTourMix() {
 }
 function ensureTourAudio() {
   const tour = tourState();
-  if (tour.sendAt !== null || tour.completed.length === TOUR_PLACES.length) return;
+  if (tour.sendAt !== null || tourAllDone()) return;
   if (tourAudio && !tourAudio.ended) return;
   const sample = sampleSources[tourPlace().key];
   if (!sample || !sample.buffer || !Number.isFinite(sampleLevels[tourPlace().key])) return;
@@ -217,8 +224,9 @@ function ensureTourAudio() {
     if (tourElapsed() < playback.duration - .05) { playback.offset = tourElapsed(); playback.ended = true; return; }
     if (!tour.completed.includes(tour.index)) tour.completed.push(tour.index);
     stopTourAudio();
-    if (tour.completed.length === TOUR_PLACES.length) { tour.towerReady = true; return; }
-    do { tour.index = (tour.index + 1) % TOUR_PLACES.length; } while (tour.completed.includes(tour.index));
+    if (tourAllDone()) { tour.towerReady = true; return; }
+    // 다음 = 지금 곡 뒤에서 아직 안 들은 작가 곡 (북서울 소리를 고른 뒤에도 작가 곡으로 돌아감)
+    do { tour.index = (tour.index + 1) % TOUR_PLACES.length; } while (!TOUR_REQUIRED.includes(tour.index) || tour.completed.includes(tour.index));
     enterPlace();
   };
   const at = Math.min(offset, Math.max(0, playback.duration - .001)), when = context.currentTime + .01;
@@ -279,7 +287,7 @@ function tourTrackMs() {
 }
 
 function listenedEnough() {
-  return (tourState().completed || []).length === TOUR_PLACES.length;
+  return tourAllDone();
 }
 
 // 음악을 다 들은 것 같으면 청감타워로 보내라는 큰 안내·화살표를 띄움

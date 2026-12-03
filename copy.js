@@ -101,7 +101,7 @@ const COPY = {
 
     'hint.listening': '잘 들어보세요…',
     'hint.analysis': '음악 들으러 가기 →',
-    'music.preview': '한 곡씩 끝까지, 여섯 곡을 차례로 들어보세요',
+    'music.preview': '작가 세 곡을 끝까지 차례로 들어보세요',
     'music.towerPrompt': '내 귀에 맞춘 음악, 충분히 들어보셨나요?\n저를 오른쪽으로 쭉 밀면 청감 타워로 가요!', // m9-8 녹음과 같은 문장·줄바꿈 (11/22 차민휘 님 전달)
     'music.towerArrow': '청감 타워로 보내기',
     'result.compare': '비교하며 듣기',
@@ -177,7 +177,7 @@ const COPY = {
 
     'hint.listening': 'Listen…',
     'hint.analysis': 'Listen to music →',
-    'music.preview': 'Listen to all six tracks, one after another',
+    'music.preview': 'Listen to the three artist tracks, one after another',
     'music.towerPrompt': 'Have you had a good listen to the music tuned to your ears?\nSlide me to the right to go to the Hearing Tower!',
     'music.towerArrow': 'Send to the Hearing Tower',
     'result.compare': 'Compare',

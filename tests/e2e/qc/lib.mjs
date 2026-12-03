@@ -113,7 +113,7 @@ export async function visitor(c, hooks = {}, { send = true } = {}) {
   await c.until('!GlobalState.part1.register.isAutoPlaying'); await c.ready();
   await c.tap((await c.targets()).spots[Math.floor(Math.random() * 3)]);
   await c.until('GlobalState.part1.register.playingCard < 0'); await c.confirm();
-  await c.stage('PART2_SENSITIVITY'); await c.ready(); await hook('PART2_SENSITIVITY'); await c.drag(120 + Math.random() * 200, 0); await c.confirm();
+  await c.stage('PART2_SENSITIVITY'); await c.ready(); await c.until("GlobalState.part2.phase === 'adjusting'"); await hook('PART2_SENSITIVITY'); await c.drag(120 + Math.random() * 200, 0); await c.confirm();
   await c.stage('PART2_CENTER');
   for (let i = 0; i < 2; i++) { await c.until("GlobalState.part2.phase === 'adjusting'"); if (!i) await hook('PART2_CENTER'); await c.drag(i ? -180 : 150, 0); await c.confirm(); }
   await c.stage('PART2_EAR');

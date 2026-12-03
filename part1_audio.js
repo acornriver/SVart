@@ -49,6 +49,9 @@ const ADJUST_VOICE = {
   PART1_LOW: { intro: 'adjustLowIntro', confirm: 'adjustLowConfirm' },
   PART1_HIGH: { intro: 'adjustHighIntro', confirm: 'adjustHighConfirm' }
 };
+// 확정 안내(①②③ '길게 눌러주세요', ⑤ '다음으로 갈까요?')는 조절한 뒤 손을 떼고 이만큼 쉬었을 때 나옴.
+// 12/02에 조건만 채우면 바로 대기열에 넣었더니 시작 안내 바로 뒤에 붙어 나와, 쉬는 순간에는 안 들렸음 (12/03 원우리 작가 QC로 되돌림)
+const CONFIRM_VOICE_QUIET_MS = 1500;
 const VOICE_DUCK = { gain: 0.25, down: 0.15, up: 0.5 }; // 말하는 동안 비트·녹음을 -12 dB로. Claude가 정한 임시값
 
 // 조절 단계 설정 (값 단위는 모두 dB). span: 화면 높이만큼 쓸었을 때 바뀌는 양
@@ -530,15 +533,22 @@ function updateAdjust(stage, dt) {
   const p1 = window.GlobalState.part1;
   stepElapsed += dt;
   p1.hasMoved = movedPath >= cfg.moveThreshold && stepElapsed >= MIN_STEP_SECONDS;
-  if (p1.hasMoved && !voiceCue.confirm) {
+  if (p1.hasMoved && !voiceCue.confirm && restingAfterAdjust(p1.lastDragAt)) {
     voiceCue.confirm = true;
     say(voicePlan(ADJUST_VOICE[stage].confirm));
   }
 }
 
-// 확정 안내까지 다 들은 뒤에만 꾹으로 확정
+// 조절한 뒤 손을 떼고 쉬는 중인지: 손가락이 닿아 있지 않고, 마지막 쓸기 뒤와 앞 안내가 끝난 뒤 모두 CONFIRM_VOICE_QUIET_MS 지남
+function restingAfterAdjust(lastDragAt) {
+  const since = millis() - Math.max(lastDragAt || 0, lastFingerUpAt());
+  return !fingerDown() && voiceQuietMs() > CONFIRM_VOICE_QUIET_MS && since > CONFIRM_VOICE_QUIET_MS;
+}
+
+// 꾹 확정: 충분히 조절했으면 바로 (안내가 끝나길 기다리지 않음). 12/03 사용자 지시 '꼭 필요할 때만 잠그기'.
+// 잠금 원칙(Claude가 정함): 움직임은 측정이 망가질 때만(⑤ 고음 전, ⑦⑧ 소리 나오는 동안), 확정은 할 일을 했을 때만(덜 조절, ④ 세 소리 듣기 전)
 function canConfirmAdjust() {
-  return window.GlobalState.part1.hasMoved && !!voiceCue.confirm && !voiceBusy();
+  return window.GlobalState.part1.hasMoved;
 }
 
 /**
@@ -758,9 +768,8 @@ async function introRegister() {
   await registerCalibrated;
   if (token !== registerPlayToken) return;
   if (!(await playAllRegisterCards())) return;
-  // 언어별 선택 안내가 끝난 뒤 확정할 수 있음. 안내 중에 A/B/C를 눌러도(12/02부터 안내가 입력을 막지 않음) 안내가 끝까지 나오면 풂.
-  // 예전에는 누를 때 멜로디 번호가 바뀌어 영영 확정할 수 없었음 (12/02 사용자 제보). 단계를 떠나면 say()가 false라 그대로 둠
-  if (await sayGuide(voicePlan('registerAfter')) && window.GlobalState.currentStage === 'PART1_REGISTER') voiceCue.picked = true;
+  // 세 소리를 다 들려준 뒤 선택 안내. 확정은 안내를 기다리지 않고, 하나를 고르면 바로 (12/03 '꼭 필요할 때만 잠그기')
+  sayGuide(voicePlan('registerAfter'));
 }
 
 // 세 멜로디를 끝까지 들려줬으면 true
@@ -797,7 +806,7 @@ async function tapRegisterCard(i) {
 
 function confirmRegister() {
   const reg = window.GlobalState.part1.register;
-  if (reg.isAutoPlaying || reg.selectedCard < 0 || !voiceCue.picked) return; // 선택 안내가 끝나기 전에는 확정 안 됨
+  if (reg.isAutoPlaying || reg.selectedCard < 0) return; // 세 소리를 다 듣고 하나를 골라야 확정
 
   const chosen = REGISTERS.find((r) => r.id === reg.order[reg.selectedCard]);
   const peak = window.GlobalState.userEQProfile.registerPeak;
