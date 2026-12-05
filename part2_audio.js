@@ -28,17 +28,21 @@
  */
 
 // 0 dBFS 사인파가 헤드폰에서 몇 dB SPL인가. 12/01 윤희언 님 EARS 실측(헤드폰 4대, 노캔 끔, 아이패드 볼륨 최대,
-// 앱 믹서의 Part 2 +10 dB 포함, 평탄화 EQ 없음). mid = 250 Hz–4 kHz(⑥⑦⑧), high = 8–18 kHz(⑤). 12/05 반영(예전 임시값 90은 약 30 dB 작았음)
-// 아이패드마다 주소 끝 ?hp=1~4로 헤드폰 번호를 정함(사용자 선택). 없거나 틀리면 1번(희언 님 제안 코드 그대로)
+// 앱 믹서의 Part 2 +10 dB 포함). mid = 250 Hz–4 kHz(⑥⑦⑧), high = 8–18 kHz(⑤). 12/05 반영(예전 임시값 90은 약 30 dB 작았음)
+// eqOff = 평탄화 EQ 없음, eqOn = 작가가 준 'EQ 켤 때' 값(preGain 포함). 앱은 preGain을 걸지 않으므로(headphoneEQ.js) eqOn − preGain을 씀.
+// 헤드폰 번호는 주소 ?hp=1~4(없으면 1), EQ는 기본 켜짐·?eq=0이면 끔(12/05 사용자 선택). 헤드폰 번호 해석은 headphoneEQ.js 하나로.
 const P2_CAL_BY_HP = {
-  1: { mid: 119.3, high: 116.5 },
-  2: { mid: 121.8, high: 120.3 },
-  3: { mid: 121.0, high: 119.2 },
-  4: { mid: 121.6, high: 121.1 }
+  1: { eqOff: { mid: 119.3, high: 116.5 }, eqOn: { mid: 105.1, high: 104.5 } },
+  2: { eqOff: { mid: 121.8, high: 120.3 }, eqOn: { mid: 108.0, high: 107.4 } },
+  3: { eqOff: { mid: 121.0, high: 119.2 }, eqOn: { mid: 107.6, high: 107.2 } },
+  4: { eqOff: { mid: 121.6, high: 121.1 }, eqOn: { mid: 108.1, high: 109.2 } }
 };
-const HP_NO = (() => { const n = Number(new URLSearchParams(location.search).get('hp')); return P2_CAL_BY_HP[n] ? n : 1; })();
-const P2_CAL = P2_CAL_BY_HP[HP_NO].mid;
-const P2_CAL_HIGH = P2_CAL_BY_HP[HP_NO].high;
+const HP_NO = window.HeadphoneEQ?.hp || 1;
+const P2_CAL_SET = window.HeadphoneEQ?.on
+  ? { mid: P2_CAL_BY_HP[HP_NO].eqOn.mid - HeadphoneEQ.preGainDb, high: P2_CAL_BY_HP[HP_NO].eqOn.high - HeadphoneEQ.preGainDb }
+  : P2_CAL_BY_HP[HP_NO].eqOff;
+const P2_CAL = P2_CAL_SET.mid;
+const P2_CAL_HIGH = P2_CAL_SET.high;
 // ⑤ 헤드폰이 15 kHz 위에서 처지는 만큼 올림(dB). 같은 측정 곡선(좌우 파워 평균, 1/6 옥타브)이 8–18 kHz 평균보다 낮은 만큼, 최대 +12.
 // [Hz, dB] 1/24 옥타브 간격, 사이는 로그 주파수로 직선. 15 kHz 아래는 0 (평탄화 EQ가 맡을 자리, 지금은 EQ 없음). 계산은 Claude
 const HP_HIGH_BOOST = {

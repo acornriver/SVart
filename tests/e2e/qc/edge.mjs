@@ -130,10 +130,31 @@ if (mode === 'wonwoori') {
   }
 } else if (mode === 'hp') {
   // 12/05 희언 님 요청: ?hp=번호별 P2_CAL, ⑤ 고역은 ① 볼륨과 상관없이 고정 크기 + 등청감 곡선 + 15 kHz 위 헤드폰 보정, 켜고 끌 때 페이드
-  for (const hp of [null, 3]) {
-    const c = await launch(process.argv[2] + '-hp' + (hp || 'none'), { url: 'http://localhost:8765/index.html' + (hp ? '?hp=' + hp : '') });
-    const cal = await c.ev('[HP_NO, P2_CAL, P2_CAL_HIGH]');
-    note(hp ? cal.join() === '3,121,119.2' : cal.join() === '1,119.3,116.5', `?hp=${hp ?? '(없음)'} → 헤드폰 ${cal[0]}번, P2_CAL 중역 ${cal[1]} / 고역 ${cal[2]}`);
+  // 12/05 평탄화 EQ: 기본 켜짐(P2_CAL = 작가 'EQ 켤 때' 값 − preGain), ?eq=0이면 꺼짐(EQ 끈 값)
+  const WANT = { none: '1,true,117.1,116.5', 3: '3,true,119.6,119.2', '2&eq=0': '2,false,121.8,120.3' };
+  for (const hp of [null, 3, '2&eq=0']) {
+    const c = await launch(process.argv[2] + '-hp' + String(hp || 'none').replace('&', '-'), { url: 'http://localhost:8765/index.html' + (hp ? '?hp=' + hp : '') });
+    const cal = await c.ev('[HP_NO, HeadphoneEQ.on, +P2_CAL.toFixed(1), +P2_CAL_HIGH.toFixed(1)]');
+    note(cal.join() === WANT[hp || 'none'], `?hp=${hp ?? '(없음)'} → 헤드폰 ${cal[0]}번, EQ ${cal[1] ? '켜짐' : '꺼짐'}, P2_CAL 중역 ${cal[2]} / 고역 ${cal[3]}`);
+    // 실제 출력 경로를 오프라인으로 렌더: 왼쪽만·오른쪽만 사인을 넣어 그 귀의 EQ 크기만큼 바뀌는지(좌우가 바뀌지 않았는지)
+    const eqr = await c.ev(`(async () => {
+      const sr = 48000, out = [];
+      for (const f of [150, 734, 2120, 5139, 8500]) for (const ch of [0, 1]) {
+        const ctx = new OfflineAudioContext(2, sr, sr), g = AudioMix.createGraph(ctx), osc = ctx.createOscillator(), amp = ctx.createGain(), m = ctx.createChannelMerger(2);
+        osc.frequency.value = f; amp.gain.value = 0.02; osc.connect(amp); amp.connect(m, 0, ch); m.connect(g.buses.program); osc.start();
+        const buf = await ctx.startRendering(), d = buf.getChannelData(ch).subarray(sr / 2), o = buf.getChannelData(1 - ch).subarray(sr / 2);
+        const rms = a => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length);
+        let want = 0;
+        if (HeadphoneEQ.on) for (const [bf, q, gd] of HeadphoneEQ.bands[ch ? 'right' : 'left']) {
+          const b = ctx.createBiquadFilter(); b.type = 'peaking'; b.frequency.value = bf; b.Q.value = q; b.gain.value = gd;
+          const mag = new Float32Array(1), ph = new Float32Array(1); b.getFrequencyResponse(new Float32Array([f]), mag, ph); want += 20 * Math.log10(mag[0]);
+        }
+        const st = AudioMix.settings, flat = 20 * Math.log10(0.02) + st.programDb + st.driveDb + st.outputTrimDb - 3.01; // 압축기 자동 보충 게인(+2.85)과 makeupCompensationDb가 상쇄됨
+        out.push({ f, ch, got: +(20 * Math.log10(rms(d)) - flat).toFixed(2), want: +want.toFixed(2), leak: +(20 * Math.log10(rms(o) + 1e-12)).toFixed(0) });
+      }
+      return out;
+    })()`);
+    note(eqr.every(r => Math.abs(r.got - r.want) < 0.3 && r.leak < -100), `출력 EQ (${cal[1] ? '켜짐' : '꺼짐'}) 귀별 실제 렌더 = 필터 계산값: ${eqr.map(r => `${r.f}Hz ${r.ch ? 'R' : 'L'} ${r.got}/${r.want}`).join(', ')}`);
     const shape = await c.ev('[8000, 10000, 11500, 13000, 16000, 18000, 20000].map(f => [f, +sensShapeDb(f).toFixed(1)])');
     note(true, `⑤ 크기 곡선(dB): ${shape.map(([f, d]) => (f / 1000) + 'k ' + d).join(', ')}`);
     try { await visitor(c, { PART2_SENSITIVITY: async () => {

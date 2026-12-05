@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync, readFileSync, existsSync, unlinkSync } from 'node:fs';
 
 const OUT = process.argv[2];
-const URL = 'http://localhost:8765/index.html';
+const URL = process.env.SVART_URL || 'http://localhost:8765/index.html'; // 12/05: 평탄화 EQ를 빼고 재려면 ?eq=0
 const W = 744, H = 1133;
 const portFile = `${OUT}/profile/DevToolsActivePort`;
 const requestedPort = process.env.SVART_CDP_PORT || '0';

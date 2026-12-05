@@ -1,0 +1,417 @@
+{
+ "name": "헤드폰 4대 평탄화 2026-12-01 (EARS+HEQ, 헤드셋 검사 패치 실측 3번 씌움 평균, 150 Hz–10 kHz, 노캔 끔)",
+ "headphones": {
+  "1": {
+   "preGainDb": -12.0,
+   "left": [
+    {
+     "type": "peaking",
+     "f": 150,
+     "q": 1.15,
+     "gainDb": 7.6
+    },
+    {
+     "type": "peaking",
+     "f": 734,
+     "q": 0.53,
+     "gainDb": -6.1
+    },
+    {
+     "type": "peaking",
+     "f": 4498,
+     "q": 0.5,
+     "gainDb": 3.6
+    },
+    {
+     "type": "peaking",
+     "f": 4618,
+     "q": 5.0,
+     "gainDb": -5.2
+    },
+    {
+     "type": "peaking",
+     "f": 5139,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 5694,
+     "q": 5.0,
+     "gainDb": -2.9
+    },
+    {
+     "type": "peaking",
+     "f": 6819,
+     "q": 4.15,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 8573,
+     "q": 4.75,
+     "gainDb": -8.0
+    }
+   ],
+   "right": [
+    {
+     "type": "peaking",
+     "f": 167,
+     "q": 0.99,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 738,
+     "q": 0.64,
+     "gainDb": -4.8
+    },
+    {
+     "type": "peaking",
+     "f": 2120,
+     "q": 5.0,
+     "gainDb": 7.7
+    },
+    {
+     "type": "peaking",
+     "f": 4742,
+     "q": 5.0,
+     "gainDb": -7.3
+    },
+    {
+     "type": "peaking",
+     "f": 5238,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 6085,
+     "q": 1.92,
+     "gainDb": 4.9
+    },
+    {
+     "type": "peaking",
+     "f": 7184,
+     "q": 2.58,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 8419,
+     "q": 5.0,
+     "gainDb": -8.0
+    }
+   ]
+  },
+  "2": {
+   "preGainDb": -13.0,
+   "left": [
+    {
+     "type": "peaking",
+     "f": 4182,
+     "q": 2.81,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 4374,
+     "q": 5.0,
+     "gainDb": -6.4
+    },
+    {
+     "type": "peaking",
+     "f": 4676,
+     "q": 5.0,
+     "gainDb": -8.0
+    },
+    {
+     "type": "peaking",
+     "f": 5006,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 5007,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 6448,
+     "q": 2.12,
+     "gainDb": -5.8
+    },
+    {
+     "type": "peaking",
+     "f": 6458,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 6991,
+     "q": 5.0,
+     "gainDb": 7.8
+    }
+   ],
+   "right": [
+    {
+     "type": "peaking",
+     "f": 801,
+     "q": 1.34,
+     "gainDb": -3.1
+    },
+    {
+     "type": "peaking",
+     "f": 4078,
+     "q": 5.0,
+     "gainDb": 4.4
+    },
+    {
+     "type": "peaking",
+     "f": 4486,
+     "q": 5.0,
+     "gainDb": -8.0
+    },
+    {
+     "type": "peaking",
+     "f": 5102,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 5833,
+     "q": 5.0,
+     "gainDb": -2.2
+    },
+    {
+     "type": "peaking",
+     "f": 6688,
+     "q": 3.99,
+     "gainDb": 6.5
+    },
+    {
+     "type": "peaking",
+     "f": 8486,
+     "q": 4.76,
+     "gainDb": -8.0
+    },
+    {
+     "type": "peaking",
+     "f": 8930,
+     "q": 0.5,
+     "gainDb": 3.4
+    }
+   ]
+  },
+  "3": {
+   "preGainDb": -12.0,
+   "left": [
+    {
+     "type": "peaking",
+     "f": 150,
+     "q": 0.76,
+     "gainDb": 4.1
+    },
+    {
+     "type": "peaking",
+     "f": 636,
+     "q": 0.71,
+     "gainDb": 3.2
+    },
+    {
+     "type": "peaking",
+     "f": 640,
+     "q": 0.5,
+     "gainDb": -5.8
+    },
+    {
+     "type": "peaking",
+     "f": 4320,
+     "q": 1.3,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 6728,
+     "q": 5.0,
+     "gainDb": 6.6
+    },
+    {
+     "type": "peaking",
+     "f": 7184,
+     "q": 5.0,
+     "gainDb": 2.1
+    },
+    {
+     "type": "peaking",
+     "f": 8088,
+     "q": 1.5,
+     "gainDb": -4.9
+    },
+    {
+     "type": "peaking",
+     "f": 10000,
+     "q": 5.0,
+     "gainDb": 4.8
+    }
+   ],
+   "right": [
+    {
+     "type": "peaking",
+     "f": 150,
+     "q": 1.66,
+     "gainDb": 5.1
+    },
+    {
+     "type": "peaking",
+     "f": 863,
+     "q": 0.67,
+     "gainDb": -4.5
+    },
+    {
+     "type": "peaking",
+     "f": 4471,
+     "q": 5.0,
+     "gainDb": -2.4
+    },
+    {
+     "type": "peaking",
+     "f": 4893,
+     "q": 0.5,
+     "gainDb": 3.0
+    },
+    {
+     "type": "peaking",
+     "f": 5027,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 6810,
+     "q": 4.16,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 8342,
+     "q": 3.26,
+     "gainDb": -6.2
+    },
+    {
+     "type": "peaking",
+     "f": 9925,
+     "q": 4.22,
+     "gainDb": 4.2
+    }
+   ]
+  },
+  "4": {
+   "preGainDb": -12.0,
+   "left": [
+    {
+     "type": "peaking",
+     "f": 150,
+     "q": 1.49,
+     "gainDb": 4.9
+    },
+    {
+     "type": "peaking",
+     "f": 685,
+     "q": 0.57,
+     "gainDb": -3.5
+    },
+    {
+     "type": "peaking",
+     "f": 3908,
+     "q": 3.02,
+     "gainDb": 6.3
+    },
+    {
+     "type": "peaking",
+     "f": 4695,
+     "q": 5.0,
+     "gainDb": -4.6
+    },
+    {
+     "type": "peaking",
+     "f": 4952,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 6383,
+     "q": 3.07,
+     "gainDb": 3.1
+    },
+    {
+     "type": "peaking",
+     "f": 6915,
+     "q": 0.5,
+     "gainDb": 4.1
+    },
+    {
+     "type": "peaking",
+     "f": 8749,
+     "q": 3.71,
+     "gainDb": -8.0
+    }
+   ],
+   "right": [
+    {
+     "type": "peaking",
+     "f": 1067,
+     "q": 0.72,
+     "gainDb": -4.3
+    },
+    {
+     "type": "peaking",
+     "f": 2172,
+     "q": 4.78,
+     "gainDb": 3.9
+    },
+    {
+     "type": "peaking",
+     "f": 4117,
+     "q": 2.86,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 4447,
+     "q": 5.0,
+     "gainDb": -6.2
+    },
+    {
+     "type": "peaking",
+     "f": 4594,
+     "q": 5.0,
+     "gainDb": -4.1
+    },
+    {
+     "type": "peaking",
+     "f": 5046,
+     "q": 5.0,
+     "gainDb": 8.0
+    },
+    {
+     "type": "peaking",
+     "f": 6677,
+     "q": 4.09,
+     "gainDb": 5.9
+    },
+    {
+     "type": "peaking",
+     "f": 8384,
+     "q": 4.88,
+     "gainDb": -5.5
+    }
+   ]
+  }
+ }
+}

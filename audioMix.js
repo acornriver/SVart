@@ -23,14 +23,16 @@ window.AudioMix = (() => {
     protector.ratio.value = settings.ratio;
     protector.attack.value = settings.attackSec;
     protector.release.value = settings.releaseSec;
-    sum.connect(drive); drive.connect(protector); protector.connect(output);
+    // 헤드폰 평탄화 EQ(12/05, headphoneEQ.js): 모든 소리가 지나는 sum 바로 뒤, 피크 보호기 앞.
+    const headphoneEq = window.HeadphoneEQ ? HeadphoneEQ.insert(ctx, sum, drive) : (sum.connect(drive), null);
+    drive.connect(protector); protector.connect(output);
     if (connectDestination) output.connect(ctx.destination);
     const buses = {};
     for (const name of ['program', 'voice', 'effects', 'part2']) {
       const node = ctx.createGain(); node.gain.value = gainAt(settings[name + 'Db']);
       node.connect(sum); buses[name] = node;
     }
-    return { ctx, buses, sum, drive, protector, output };
+    return { ctx, buses, sum, drive, protector, output, headphoneEq };
   }
   function graph() {
     if (!live) live = createGraph(getAudioContext());
