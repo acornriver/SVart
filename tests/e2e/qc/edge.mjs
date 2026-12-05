@@ -53,14 +53,58 @@ if (mode === 'wonwoori') {
   for (const lang of ['ko', 'en']) {
     const c = await launch(process.argv[2] + '-' + lang, { lang });
     await c.until(`voiceIds('${lang}').filter(id => id.startsWith('m9-a')).every(id => voiceClips['${lang}'][id])`, 60000);
-    note(await c.ev(`voiceIds('${lang}').filter(id => id.startsWith('m9-a')).length`) === 11, `${lang}: 동물 녹음 11개 불러옴`);
+    note(await c.ev(`voiceIds('${lang}').filter(id => /^m9-a(0[1-9]|1[01])$/.test(id)).length`) === 11, `${lang}: 동물 녹음 11개 불러옴`);
+    if (lang === 'ko') note(await c.ev("!!voiceClips.ko['m9-a00'] && !voiceIds('en').includes('m9-a00')"), "ko: '당신은…!'(m9-a00) 불러옴, 영어에는 없음");
     try { await visitor(c, { RESULT_START: async () => {
       await c.until("GlobalState.part1.resultPhase === 'list'", 60000);
-      await c.until("typeof voiceNow === 'string' && voiceNow.startsWith('m9-a')", 5000);
-      const r = await c.ev(`(() => { const a = getSnailAnalysis(GlobalState.userEQProfile, GlobalState.psychoProfile, GlobalState.userName); return { now: voiceNow, want: animalVoiceId(a.animal), title: a.title, text: voiceText(voiceNow), src: !!voiceSrc && voiceSrc.buffer === voiceClips['${lang}'][voiceNow] }; })()`);
-      note(r.now === r.want && r.text === r.title && r.src, `${lang}: ${r.title} → ${r.now} 녹음 재생, 제목과 같은 문장`);
+      // 12/04 한국어는 '당신은…!'(m9-a00) 뒤 동물 제목. 자막은 처음부터 '당신은 ○○ 달팽이예요!' 한 줄
+      let r = null;
+      if (lang === 'ko') {
+        await c.ev("window.__vlog = []; (function w() { const l = __vlog[__vlog.length - 1]; if (!l || l.id !== voiceNow) __vlog.push({ id: voiceNow, t: performance.now() }); if (__vlog.length < 40) setTimeout(w, 4); })()");
+        await c.until("voiceNow === 'm9-a00'", 5000);
+        const cap0 = await c.ev('voiceLine()'), title = await c.ev('getSnailAnalysis(GlobalState.userEQProfile, GlobalState.psychoProfile, GlobalState.userName).title');
+        note(cap0 === title && title.startsWith('당신은 '), `ko: '당신은…!' 재생 중 자막 = 제목 한 줄 (${cap0})`);
+        await c.until("voiceNow !== 'm9-a00'", 5000);
+        r = await c.ev(`(() => { const a = getSnailAnalysis(GlobalState.userEQProfile, GlobalState.psychoProfile, GlobalState.userName); return { now: voiceNow, want: animalVoiceId(a.animal), title: a.title, text: voiceLine(), src: !!voiceSrc && voiceSrc.buffer === voiceClips['${lang}'][voiceNow] }; })()`);
+        const caps = new Set();
+        for (let i = 0; i < 6; i++) { caps.add(await c.ev('voiceLine()')); await sleep(30); }
+        note(caps.size === 1 && caps.has(title), `ko: 동물 제목으로 넘어갈 때 자막이 바뀌지 않음 (${[...caps].join(' | ')})`);
+        const rate = await c.ev('window.__fastFlow ? __fastFlow.rate : 1'); // 빠른 모드는 음성을 rate배로 재생
+        const gap = rate * await c.ev("(() => { const i = __vlog.findIndex(x => x.id === 'm9-a00'), j = __vlog.findIndex((x, k) => k > i && x.id && x.id.startsWith('m9-a')); return __vlog[j].t - __vlog[i].t; })()");
+        note(gap > 900 && gap < 1450, `ko: '당신은…!' 시작부터 동물 녹음까지 실제 속도로 ${(gap / 1000).toFixed(2)} s (녹음 0.93 s + 간격 0.2 s. 말 끝 뒤 쉼 약 0.41 s)`);
+      }
+      if (!r) {
+        await c.until("typeof voiceNow === 'string' && voiceNow.startsWith('m9-a') && voiceNow !== 'm9-a00'", 5000);
+        r = await c.ev(`(() => { const a = getSnailAnalysis(GlobalState.userEQProfile, GlobalState.psychoProfile, GlobalState.userName); return { now: voiceNow, want: animalVoiceId(a.animal), title: a.title, text: voiceLine(), src: !!voiceSrc && voiceSrc.buffer === voiceClips['${lang}'][voiceNow] }; })()`);
+      }
+      note(r.now === r.want && r.text === r.title && r.src, `${lang}: ${r.title} → ${r.now} 녹음 재생, 자막이 제목과 같음`);
       throw new Stop();
     } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
+} else if (mode === 'musicsend') {
+  // 12/04 원우리 작가 요청: 감상 중에는 방치 초기화 없음, 맨 아래 버튼으로 언제든 QR·크레딧. ⑧ 안내 두 줄 같은 모양
+  for (const [lang, touch, h] of [['ko', false, 768], ['en', true, 768], ['en', false, 704]]) {
+    const c = await launch(process.argv[2] + '-' + lang + '-' + h, { lang, touch, h });
+    try { await visitor(c, {
+      MUSIC: async () => {
+        await c.until('!musicSend.hidden', 15000);
+        const r = await c.ev("(() => { const b = musicSend.querySelector('button').getBoundingClientRect(), n = musicSend.querySelector('small').getBoundingClientRect(); return { b: [b.x, b.y, b.width, b.height], n: [n.x, n.y, n.width, n.height], text: musicSend.textContent, w: innerWidth, h: innerHeight }; })()");
+        note(r.b[1] + r.b[3] <= r.h && r.b[0] >= 0 && r.b[0] + r.b[2] <= r.w, `${lang}: 버튼이 화면 안 (${r.text})`);
+        await c.shot('music-send');
+        await c.ev('lastActivity = -1e9'); await sleep(2500);
+        note(await c.ev("GlobalState.currentStage === 'MUSIC' && tourState().sendAt === null"), `${lang}: 감상 중 아무도 안 만져도(무입력 5분 넘김) 처음으로 안 감`);
+        const b = await c.ev("(() => { const b = musicSend.querySelector('button').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()");
+        await c.tap(b);
+        await c.until('tourState().sendAt !== null', 3000);
+        note(true, `${lang}: 버튼 ${touch ? '터치' : '클릭'} → 보내기 시작 (작가 곡 ${await c.ev('TOUR_REQUIRED.filter(i => (tourState().completed || []).includes(i)).length')}곡 들은 채)`);
+        await c.until('!towerCard.hidden', 15000);
+        note(await c.ev('musicSend.hidden'), `${lang}: QR·크레딧 화면, 버튼 사라짐`);
+        await c.shot('music-send-qr');
+        throw new Stop();
+      } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
+    await c.ev('restartFlow()'); await sleep(800);
+    note(await c.ev('musicSend.hidden'), `${lang}: 다음 관람객 첫 화면에 버튼 없음`);
     console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
   }
 } else if (mode === 'artistvideo') {

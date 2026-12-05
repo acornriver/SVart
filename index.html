@@ -148,6 +148,19 @@
     .analysis-next:focus-visible { outline: 2px solid #ff3b1f; outline-offset: 4px; }
     @media (prefers-reduced-motion: reduce) { .analysis-next { transition: none; animation: none; } }
 
+    /* 감상 중 언제든 보내기 (12/04 원우리 작가 요청). 맨 아래 가운데, 위에 작은 안내 */
+    .music-send { position: fixed; z-index: 3; left: 50%; bottom: max(10px, 1.6vh); transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 0; max-width: 90vw; text-align: center; }
+    .music-send[hidden] { display: none; }
+    .music-send:not([hidden]) { animation: analysis-next-in 1.2s ease-out both; }
+    .music-send small { color: #80807c; font: 400 15px/1.4 'Noto Sans KR', sans-serif; }
+    .music-send button { min-height: 44px; padding: 4px 14px; border: 0; background: transparent; color: #f5f5f0;
+      font: 700 21px/1.4 'Noto Sans KR', sans-serif; text-decoration: underline; text-decoration-thickness: 2px;
+      text-underline-offset: 7px; cursor: pointer; touch-action: manipulation; transition: color .15s ease; }
+    .music-send button:hover { color: #ff3b1f; }
+    .music-send button:focus-visible { outline: 2px solid #ff3b1f; outline-offset: 4px; }
+    @media (prefers-reduced-motion: reduce) { .music-send { animation: none; } }
+
     /* 전시 아이패드는 가로 전용 (11/10 사용자 확정). 터치 기기를 세로로 들면 이 안내가 화면을 덮음. main.js의 portraitBlocked()와 같은 조건 */
     .rotate {
       display: none; position: fixed; inset: 0; z-index: 1000; background: #000; color: #f5f5f0;

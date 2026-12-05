@@ -151,9 +151,17 @@ function hushVoice() {
   stopVoiceSource();
   voiceQueue.forEach(item => { if (typeof item === 'function') item(false); });
   voiceQueue = [];
+  voiceCaption = null;
   if (voiceNow !== null) voiceIdleAt = millis();
   voiceNow = null;
   setVoiceDuck(false);
+}
+
+// 여러 녹음을 이어 말하는 동안 자막을 한 줄로 (예: '당신은…!' + '박쥐 달팽이예요!' → '당신은 박쥐 달팽이예요!', 12/04)
+let voiceCaption = null;
+function sayCaption(ids, text) {
+  voiceCaption = { ids, text };
+  return say(ids).then((done) => { if (voiceCaption && voiceCaption.ids === ids) voiceCaption = null; return done; });
 }
 
 // 안내가 마지막으로 끝난 시각 (확정 안내가 앞 안내에 바로 붙지 않게, part1_audio.js의 restingAfterAdjust)
@@ -185,5 +193,6 @@ function sayGuide(ids) {
 
 // 지금 말하는 줄의 자막
 function voiceLine() {
+  if (voiceNow && voiceCaption && voiceCaption.ids.includes(voiceNow)) return voiceCaption.text;
   return voiceNow ? voiceText(voiceNow) : '';
 }

@@ -126,6 +126,31 @@ function syncResultAction() {
   resultAction.hidden = gs().currentStage !== 'RESULT' || !canConfirmResult() || voiceBusy() || inputLocked() || !!MemeFX.activeKey();
 }
 
+/* ---------- 감상 중 언제든 보내기 (12/04 원우리 작가 요청: 세 곡을 다 듣지 않아도 QR·크레딧으로) ---------- */
+let musicSend = null;
+function setupMusicSend() {
+  musicSend = document.createElement('div');
+  musicSend.className = 'music-send';
+  musicSend.hidden = true;
+  musicSend.innerHTML = '<small></small><button type="button"></button>';
+  ['mousedown', 'touchstart', 'touchend'].forEach(name => musicSend.addEventListener(name, event => event.stopPropagation()));
+  musicSend.querySelector('button').addEventListener('click', () => {
+    if (gs().currentStage !== 'MUSIC' || tourState().sendAt !== null || inputLocked() || portraitBlocked()) return;
+    pointerCancel();
+    lastActivity = millis();
+    sendToTower();
+  });
+  document.body.appendChild(musicSend);
+}
+
+function syncMusicSend() {
+  if (!musicSend) return;
+  const b = musicSend.querySelector('button'), n = musicSend.querySelector('small');
+  if (b.textContent !== t('music.send')) b.textContent = t('music.send');
+  if (n.textContent !== t('music.sendNote')) n.textContent = t('music.sendNote');
+  musicSend.hidden = gs().currentStage !== 'MUSIC' || tourState().sendAt !== null || millis() - resultAt < RESULT_TEXT_DELAY * 0.5 || !!MemeFX.activeKey();
+}
+
 /* ---------- 보낸 뒤: QR · 크레딧 화면 (원우리 작가 지시 11/13) ---------- */
 
 let towerCard = null;
@@ -210,6 +235,7 @@ function renderVisuals() {
   const stage = window.GlobalState.currentStage;
   if (stage !== lastStage) onStageChange(stage);
   syncResultAction();
+  syncMusicSend();
 
   if (stage === 'NAMED' && IntroSequence.busy()) {
     IntroSequence.draw();
@@ -1765,14 +1791,16 @@ function drawGuides(L) {
       else hints.push(memeText('m8-1'), memeText('m8-2'));
     }
   }
+  // ⑧ 답: 두 줄(높으면 오른쪽 / 낮으면 왼쪽)을 같은 모양으로. 첫 줄만 밝으면 오른쪽 답을 부추김 (12/04 원우리 작가 QC, 방식은 Claude가 정함)
+  const equal = stage === 'PART2_PITCH' && gs.part2.phase === 'answer';
   // 말하는 동안은 자막만. 잠긴 동안에는 듣는 중이라는 안내만
-  drawHints(L, voiceBusy() || (inputLocked() && hints[0] !== t('hint.listening')) ? [] : hints);
+  drawHints(L, voiceBusy() || (inputLocked() && hints[0] !== t('hint.listening')) ? [] : hints, equal);
 }
 
-// 아래쪽 안내 문구 (첫 줄이 지금 할 일이라 밝게)
-function drawHints(L, hints) {
+// 아래쪽 안내 문구 (첫 줄이 지금 할 일이라 밝게. equal이면 모든 줄을 첫 줄 모양으로)
+function drawHints(L, hints, equal = false) {
   const hintSz0 = width < 768 ? 25 : 23, hintSz1 = width < 768 ? 23 : 21, hintLH = width < 768 ? 38 : 34;
-  const rows = hints.flatMap((h, i) => wrapText(h, width - L.m * 2, i === 0 ? hintSz0 : hintSz1, i === 0 ? 500 : 400).map(text => ({ text, first: i === 0 })));
+  const rows = hints.flatMap((h, i) => wrapText(h, width - L.m * 2, i === 0 || equal ? hintSz0 : hintSz1, i === 0 || equal ? 500 : 400).map(text => ({ text, first: i === 0 || equal })));
   rows.forEach((row, i) => label(row.text, width / 2, L.hintY - (rows.length - 1 - i) * hintLH, {
     size: row.first ? hintSz0 : hintSz1, weight: row.first ? 500 : 400, c: row.first ? COLORS.ink : COLORS.mute, align: CENTER
   }));
@@ -1828,12 +1856,7 @@ function drawMusic(L) {
   const a = 255 * constrain((millis() - resultAt - RESULT_TEXT_DELAY * 0.5) / 700, 0, 1) * fadeOut;
   drawTextShade(L, a / 255);
   drawMusicText(L, a);
-  if (a > 1) {
-    push();
-    drawingContext.globalAlpha = a / 255;
-    drawHints(L, [currentLang() === 'ko' ? '작가 세 곡을 모두 들으면 QR·크레딧으로 이동해요.' : 'After the three artist tracks, your QR code and credits will appear.']);
-    pop();
-  }
+  // 아래 안내 글은 12/04부터 DOM 보내기 버튼 위 작은 글(setupMusicSend)
 
   // 곡 선택 버튼 + EQ 슬라이더
   drawResultControls(L, a);

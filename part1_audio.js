@@ -404,7 +404,8 @@ async function runResultReveal() {
   if (!alive()) return;
   const animalId = getSnailAnalysis(state.userEQProfile, state.psychoProfile, state.userName).animal;
   const animalLine = animalVoiceId(animalId);
-  if (animalLine) await say([animalLine]);
+  // 한국어는 '당신은…!' 한 박자 쉬고 동물 이름 (12/04 작가 요청). 자막은 두 녹음 동안 '당신은 ○○ 달팽이예요!' 한 줄
+  if (animalLine) await (currentLang() === 'ko' ? sayCaption(['m9-a00', animalLine], '당신은 ' + voiceText(animalLine)) : say([animalLine]));
   if (!alive()) return;
   await say(voicePlan('resultList'));
   if (!alive()) return;

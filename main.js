@@ -45,6 +45,7 @@ function setup() {
   frameRate(60);
   setupIntro(submitName);
   setupResultAction();
+  setupMusicSend();
   setupTowerCard();
   setupBackdrops();
   loadVoice();
@@ -81,6 +82,7 @@ function submitName(name) {
   const gs = window.GlobalState;
   if (gs.currentStage !== 'INIT') return;
   gs.userName = name || '';
+  keepScreenOn();
   initAudio();
   ensureAudioRunning();
   const cfg = PART1_ADJUST.PART1_VOLUME;
@@ -95,6 +97,15 @@ function submitName(name) {
     startFlow(volumeDb);
   });
 }
+
+// 감상(약 9분 30초)이나 QR 화면에서 아이패드가 자동 잠금으로 꺼지지 않게 (12/04 원우리 작가 '감상 중 5분 초기화'. Safari 16.4+)
+// 사용자 손짓 뒤에만 받을 수 있고, 화면이 가려지면 풀리므로 돌아올 때 다시 요청. 지원하지 않으면 조용히 넘어감
+let wakeLock = null;
+function keepScreenOn() {
+  if (!('wakeLock' in navigator) || (wakeLock && !wakeLock.released) || document.visibilityState !== 'visible') return;
+  navigator.wakeLock.request('screen').then(lock => { wakeLock = lock; }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && wakeLock) { wakeLock = null; keepScreenOn(); } });
 
 function onIntro() {
   return isIntroStage(window.GlobalState.currentStage);
@@ -182,6 +193,7 @@ function mouseReleased() {
 
 function pointerDown(px, py) {
   ensureAudioRunning();
+  keepScreenOn(); // 풀렸으면 손짓 때 다시 (Safari는 손짓이 필요할 수 있음)
   resumeBackdrop();
   lastActivity = millis();
   if (portraitBlocked()) return;

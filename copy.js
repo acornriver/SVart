@@ -101,6 +101,8 @@ const COPY = {
 
     'hint.listening': '잘 들어보세요…',
     'hint.analysis': '음악 들으러 가기 →',
+    'music.send': '청감 타워로 보내고 QR 받기 →',
+    'music.sendNote': '작가 세 곡을 다 들으면 자동으로 이동해요',
     'music.preview': '작가 세 곡을 끝까지 차례로 들어보세요',
     'music.artistTrack': '작가 곡',
     'music.towerPrompt': '내 귀에 맞춘 음악, 충분히 들어보셨나요?\n저를 오른쪽으로 쭉 밀면 청감 타워로 가요!', // m9-8 녹음과 같은 문장·줄바꿈 (11/22 차민휘 님 전달)
@@ -178,6 +180,8 @@ const COPY = {
 
     'hint.listening': 'Listen…',
     'hint.analysis': 'Listen to music →',
+    'music.send': 'Send to the Hearing Tower and get the QR →',
+    'music.sendNote': 'This happens on its own after the three artist tracks',
     'music.preview': 'Listen to the three artist tracks, one after another',
     'music.artistTrack': 'Artist track',
     'music.towerPrompt': 'Have you had a good listen to the music tuned to your ears?\nSlide me to the right to go to the Hearing Tower!',
@@ -366,9 +370,10 @@ function getSnailAnalysis(profile, psycho, name) {
   // 예전 9가지 제목(type)은 공통 파일이 없을 때만 씀
   const lang = ko ? 'ko' : 'en';
   const animal = window.SnailAnimal ? window.SnailAnimal.fromCode(getFullEarCode(profile, psycho)) : null;
-  if (animal) return { title: window.SnailAnimal.title(animal, lang), line: window.SnailAnimal.line(animal, lang), animal: animal.id, items };
+  // 한국어 제목은 '당신은 ○○ 달팽이예요!' (12/04 작가 요청, '당신은…!' 녹음과 맞춤). 공통 파일(타워 휴대폰)은 그대로
+  if (animal) return { title: (ko ? '당신은 ' : '') + window.SnailAnimal.title(animal, lang), line: window.SnailAnimal.line(animal, lang), animal: animal.id, items };
   const userName = String(name || '').trim();
-  return { title: ko ? `${userName ? userName + '님은 ' : ''}${type} 달팽이예요` : `${userName ? userName + ', your' : 'Your'} snail is ${type}`, line: '', animal: null, items };
+  return { title: ko ? `${userName ? userName + '님은 ' : '당신은 '}${type} 달팽이예요` : `${userName ? userName + ', your' : 'Your'} snail is ${type}`, line: '', animal: null, items };
 }
 
 /**

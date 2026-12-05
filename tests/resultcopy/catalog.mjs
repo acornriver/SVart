@@ -11,10 +11,10 @@ const rows = api.rows();
 assert.equal(rows.length, 43);
 assert.equal(new Set(rows.map(row => row.id)).size, 43);
 assert.equal(rows.filter(row => row.group === 'title').length, 11);
-// 동물 행마다 예시 값이 그 동물을 실제로 만드는지 (앱 getSnailAnalysis와 타워가 쓰는 코드 판정이 같은 결과)
+// (12/04부터 앱 한국어 제목은 '당신은 '으로 시작) 동물 행마다 예시 값이 그 동물을 실제로 만드는지 (앱 getSnailAnalysis와 타워가 쓰는 코드 판정이 같은 결과)
 for (const row of rows.filter(row => row.group === 'title')) {
   const id = row.id.replace('ANIMAL_', '');
-  assert.ok(row.ko.startsWith(vm.runInContext(`window.SnailAnimal.LIST.find(a => a.id === '${id}').ko`, context)), row.id);
+  assert.ok(row.ko.replace(/^당신은 /, '').startsWith(vm.runInContext(`window.SnailAnimal.LIST.find(a => a.id === '${id}').ko`, context)), row.id);
 }
 assert.equal(rows.filter(row => row.group === 'missing').length, 5);
 for (const row of rows) {

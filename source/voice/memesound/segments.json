@@ -442,6 +442,20 @@
       "update": "2026-11-22: tower prompt after the chosen track plays through (recorded after seeing the arrow screen)."
     },
     {
+      "id": "m9-a00",
+      "text": "당신은…!",
+      "parts": [
+        {
+          "source": "update-2026-12-04/k_a_00.mp3",
+          "start": 0,
+          "end": 0.928798,
+          "gainDb": -8.1
+        }
+      ],
+      "outputGainDb": 0,
+      "update": "2026-12-04: '당신은…!' before the animal title on the result screen (ko only)."
+    },
+    {
       "id": "m9-a01",
       "text": "박쥐 달팽이예요!",
       "parts": [
