@@ -32,13 +32,44 @@ const TOWER_CARD_GUARD_MS = 1500; // QR 화면이 뜨자마자 잘못 눌러 넘
 const TOWER_FALLBACK_MS = 60000;
 
 /* ---------- 원우리 곡: ⑥ 편한 자리 방향으로 곡의 정면을 돌림 (12/01, 작가·희언님 렌더) ----------
- * media/audio/wonwoori/az<AAA>.m4a = 곡의 정면이 시계 방향 AAA°(+ = 오른쪽)에 오는 바이노럴 렌더, 10° 간격 36개 (사용자 선택).
+ * media/audio/wonwoori/az<AAA>.m4a = 곡의 정면이 시계 방향 AAA°(+ = 오른쪽)에 오는 바이노럴 렌더, 5° 간격 72개 (12/05 방향 모핑으로 10° 36개 → 5° 72개, 사용자 선택).
  * 원본·만든 법은 render/wonwoori-2026-11-30/README.md, 변환은 scripts/prepare-wonwoori.sh.
  * 정면(az000)은 처음에 받아 두고, ⑥이 끝나면 그 방향 파일을 받아 바꿔 끼움. 못 받았거나 ⑥ 결과가 없으면 정면.
  * 방향 = ⑥ 두 번의 실제 각도(앞뒤 접기 전)의 원 위 평균. 두 답이 정반대라 평균이 없으면 마지막 답 (사용자 선택).
  * 크기 보정은 정면 파일로 잰 값을 모든 방향에 그대로 써서 방향끼리 작은 차이를 남김 (Claude가 정함) */
 const wonwooriFile = (az) => `./media/audio/wonwoori/az${String(az).padStart(3, '0')}.m4a`;
-let wonwoori = { base: null, wantAz: 0, az: 0, pending: null };
+let wonwoori = { base: null, wantAz: 0, az: 0, pending: null, mids: null };
+
+/* 방향 모핑 (12/05 윤희언 님 요청): 슬라이더 '원래 소리'(정면) ↔ '내 귀'(⑥ 방향) 사이에 그 사이 방향 파일을 최대 4개 더 두고,
+ * 슬라이더를 밀면 이웃한 두 방향끼리만 섞어 소리가 실제로 정면 쪽으로 천천히 돌아오게 함(예전엔 두 끝 파일만 섞어 가운데에서 두 방향이 겹쳐 들림).
+ * 사이 방향 = 정면에서 ⑥ 방향까지 짧은 쪽 호를 고르게 나눠 5°에 맞춤. 곡 하나를 풀면 약 70 MB라 개수는 최대 4개(희언 님 권고 2–4, 사용자 선택).
+ * 사이 파일은 ⑥이 끝난 뒤 내려받아 풀어 두고, 감상에서 원우리 곡을 새로 틀 때부터 씀(재생 중에 끼우면 파일끼리 시점이 어긋날 수 있어서) */
+const WONWOORI_MAX_MIDS = 4;
+function wonwooriSigned(az) { return az > 180 ? az - 360 : az; } // 짧은 쪽: 오른쪽 +, 왼쪽 −. 180°는 오른쪽으로 돎
+function wonwooriMidAzs(az) {
+  const d = wonwooriSigned(az), steps = Math.round(Math.abs(d) / 5), n = Math.min(WONWOORI_MAX_MIDS, steps - 1), out = [];
+  for (let k = 1; k <= n; k++) {
+    const a = ((Math.round(d * k / (n + 1) / 5) * 5) % 360 + 360) % 360;
+    if (a !== 0 && a !== az && !out.includes(a)) out.push(a);
+  }
+  return out; // 정면 쪽부터
+}
+function loadWonwooriMids(az) {
+  const azs = wonwooriMidAzs(az), mids = wonwoori.mids = { for: az, buffers: {} };
+  azs.reduce((chain, a) => chain.then(() => {
+    if (wonwoori.mids !== mids) return;
+    return fetch(wonwooriFile(a)).then((r) => r.arrayBuffer()).then((data) => getAudioContext().decodeAudioData(data))
+      .then((buffer) => { if (wonwoori.mids === mids) mids.buffers[a] = buffer; });
+  }).catch(() => { /* 못 받은 방향은 건너뜀: 받은 것만으로 섞음 */ }), Promise.resolve());
+}
+// 지금 들고 있는 층: 정면(0) → 사이 방향들 → ⑥ 방향(1). pos = 정면에서 그 방향까지 각도 / ⑥ 방향 각도
+function wonwooriLayers(dirBuffer) {
+  const d = wonwooriSigned(wonwoori.az), layers = [{ buffer: wonwoori.base.buffer, pos: 0 }];
+  const m = wonwoori.mids && wonwoori.mids.for === wonwoori.az ? wonwoori.mids.buffers : {};
+  wonwooriMidAzs(wonwoori.az).forEach((a) => { if (m[a]) layers.push({ buffer: m[a], pos: wonwooriSigned(a) / d }); });
+  layers.push({ buffer: dirBuffer, pos: 1 });
+  return layers;
+}
 
 function wonwooriAzFromCenter(r) {
   const ok = (r && r.trials || []).filter((f) => f.ok && Number.isFinite(f.angle));
@@ -46,7 +77,7 @@ function wonwooriAzFromCenter(r) {
   let x = 0, y = 0;
   ok.forEach((f) => { x += Math.cos(f.angle * Math.PI / 180); y += Math.sin(f.angle * Math.PI / 180); });
   const deg = Math.hypot(x, y) / ok.length < 0.2 ? ok[ok.length - 1].angle : Math.atan2(y, x) * 180 / Math.PI;
-  return ((Math.round(deg / 10) * 10) % 360 + 360) % 360;
+  return ((Math.round(deg / 5) * 5) % 360 + 360) % 360;
 }
 
 // part1_audio.js의 loadSample이 정면 파일을 다 받으면 부름
@@ -58,11 +89,12 @@ function onWonwooriBaseLoaded(s) {
 function setWonwooriDirection(az) {
   wonwoori.wantAz = az;
   if (!wonwoori.base || typeof loadSound !== 'function') return;
-  if (az === 0) { wonwooriSwap(wonwoori.base, 0); return; }
+  if (az === 0) { wonwoori.mids = null; wonwooriSwap(wonwoori.base, 0); return; }
   if (az === wonwoori.az) return;
   loadSound(wonwooriFile(az), (s) => {
     if (wonwoori.wantAz !== az) { s.dispose(); return; } // 그사이 다음 관람객으로 바뀜
     wonwooriSwap(s, az);
+    loadWonwooriMids(az);
   }, () => { /* 못 받으면 정면 그대로 */ });
 }
 
@@ -171,31 +203,37 @@ function stopTourAudio() {
   tourAudio = null;
   previous.source.onended = null;
   const now = getAudioContext().currentTime;
-  previous.gain.gain.setTargetAtTime(0, now, .005);
-  try { previous.source.stop(now + .02); } catch {}
-  const orig = previous.orig;
-  if (orig) { orig.gain.gain.setTargetAtTime(0, now, .005); try { orig.source.stop(now + .02); } catch {} }
-  setTimeout(() => {
-    previous.source.disconnect(); previous.gain.disconnect();
-    if (orig) { orig.source.disconnect(); orig.gain.disconnect(); }
-  }, 30);
+  const all = previous.layers || [previous];
+  all.forEach((l) => { l.gain.gain.setTargetAtTime(0, now, .005); try { l.source.stop(now + .02); } catch {} });
+  setTimeout(() => all.forEach((l) => { l.source.disconnect(); l.gain.disconnect(); }), 30);
 }
 
 // 원우리 곡: 슬라이더 '원래 소리' 쪽은 ⑥과 상관없이 정면 원본(az000), '내 귀' 쪽은 ⑥ 방향 파일 (12/02 작가 확정).
-// 두 파일을 같은 시점에 함께 재생하고 슬라이더 위치로 크로스페이드. 정면이면(az000) 한 파일만.
+// 그 사이 방향 파일들(12/05 모핑, wonwooriLayers)과 함께 같은 시점에 재생하고 슬라이더 위치로 이웃끼리 크로스페이드. 정면이면(az000) 한 파일만.
 // 두 파일은 같은 곡이라 서로 많이 닮아서, 같은 파워(sin/cos) 곡선이면 가운데가 약 2 dB 커짐.
 // sin/cos의 1.75제곱이면 슬라이더 어디에서도 양 끝과 ±0.5 dB 안 (az090·180·270 실측, 12/02 Claude가 정함)
 const TOUR_XFADE_EXP = 1.75;
-function tourMixGains(level) {
+function tourMix() {
   const p1 = window.GlobalState.part1;
-  const mix = typeof p1.eqMix === 'number' ? p1.eqMix : (p1.isBypassed ? 0 : 1);
+  return typeof p1.eqMix === 'number' ? p1.eqMix : (p1.isBypassed ? 0 : 1);
+}
+function tourMixGains(level) {
+  const mix = tourMix();
   return { mine: level * Math.pow(Math.sin(mix * Math.PI / 2), TOUR_XFADE_EXP), orig: level * Math.pow(Math.cos(mix * Math.PI / 2), TOUR_XFADE_EXP) };
 }
+// 층마다 크기: 슬라이더 위치가 들어간 이웃 두 층만 같은 곡선으로 섞고 나머지는 0 (12/05 방향 모핑). 층이 둘이면 예전 tourMixGains와 같음
+function tourLayerGains(layers, level) {
+  const mix = tourMix(), g = layers.map(() => 0);
+  let j = 0; while (j < layers.length - 2 && mix > layers[j + 1].pos) j++;
+  const t = Math.max(0, Math.min(1, (mix - layers[j].pos) / (layers[j + 1].pos - layers[j].pos)));
+  g[j] = level * Math.pow(Math.cos(t * Math.PI / 2), TOUR_XFADE_EXP);
+  g[j + 1] = level * Math.pow(Math.sin(t * Math.PI / 2), TOUR_XFADE_EXP);
+  return g;
+}
 function applyTourMix() {
-  if (!tourAudio || !tourAudio.orig) return;
-  const g = tourMixGains(tourAudio.level), now = getAudioContext().currentTime;
-  tourAudio.gain.gain.setTargetAtTime(g.mine, now, .03);
-  tourAudio.orig.gain.gain.setTargetAtTime(g.orig, now, .03);
+  if (!tourAudio || !tourAudio.layers) return;
+  const g = tourLayerGains(tourAudio.layers, tourAudio.level), now = getAudioContext().currentTime;
+  tourAudio.layers.forEach((l, i) => l.gain.gain.setTargetAtTime(g[i], now, .03));
 }
 function ensureTourAudio() {
   const tour = tourState();
@@ -209,15 +247,20 @@ function ensureTourAudio() {
   const level = sampleLevels[tourPlace().key];
   source.buffer = sample.buffer;
   source.connect(gain); gain.connect(lowShelfFilter.input);
-  const playback = tourAudio = { source, gain, level, startedAt: context.currentTime, duration: sample.buffer.duration, offset, ended: false, orig: null };
-  const base = tourPlace().key === 'wonwoori' && wonwoori.base && wonwoori.base !== sample && wonwoori.base.buffer;
-  if (base) {
-    const o = { source: context.createBufferSource(), gain: context.createGain() };
-    o.source.buffer = base;
-    o.source.connect(o.gain); o.gain.connect(lowShelfFilter.input);
-    playback.orig = o;
-    const g = tourMixGains(level);
-    gain.gain.value = g.mine; o.gain.gain.value = g.orig;
+  const playback = tourAudio = { source, gain, level, startedAt: context.currentTime, duration: sample.buffer.duration, offset, ended: false, orig: null, layers: null };
+  const morph = tourPlace().key === 'wonwoori' && wonwoori.base && wonwoori.base !== sample && wonwoori.base.buffer;
+  if (morph) {
+    // 정면(orig) · 사이 방향들 · ⑥ 방향(source) 층을 같은 시점에 함께 틀고 슬라이더로 이웃끼리 섞음
+    playback.layers = wonwooriLayers(sample.buffer).map((l, i, all) => {
+      if (i === all.length - 1) return { source, gain, pos: 1 };
+      const o = { source: context.createBufferSource(), gain: context.createGain(), pos: l.pos };
+      o.source.buffer = l.buffer;
+      o.source.connect(o.gain); o.gain.connect(lowShelfFilter.input);
+      return o;
+    });
+    playback.orig = playback.layers[0];
+    const g = tourLayerGains(playback.layers, level);
+    playback.layers.forEach((l, i) => { l.gain.gain.value = g[i]; });
   } else gain.gain.value = level;
   source.onended = () => {
     if (tourAudio !== playback || tour.sendAt !== null) return;
@@ -231,7 +274,7 @@ function ensureTourAudio() {
   };
   const at = Math.min(offset, Math.max(0, playback.duration - .001)), when = context.currentTime + .01;
   source.start(when, at);
-  if (playback.orig) playback.orig.source.start(when, Math.min(at, Math.max(0, playback.orig.source.buffer.duration - .001)));
+  if (playback.layers) playback.layers.forEach((l) => { if (l.source !== source) l.source.start(when, Math.min(at, Math.max(0, l.source.buffer.duration - .001))); });
   setTimeout(syncBackdrop, 20); // 작가 영상은 곡 시작과 함께 그 자리로
 }
 

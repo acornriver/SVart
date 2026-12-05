@@ -20,14 +20,33 @@
  *   ⑧ 앞에 하이햇 카운트인 (7 kHz 위라 배음과 안 겹침). 킥은 빠진 바탕음을 채울 수 있어 넣지 않음
  *   킥 · 하이햇 크기(P2_GROOVE의 dB)는 Claude가 정한 임시값
  *
- * 검사 신호는 P2_CAL 기준의 상대 크기로 만들고, part2Bus에서 ① 관람객 볼륨을 곱합니다. 달팽이 파형이 움직이도록 FFT 분석기에도 곁가지로 잇습니다.
+ * 검사 신호는 P2_CAL(헤드폰별 실측) 기준의 상대 크기로 만들고, part2Bus에서 ① 관람객 볼륨을 곱합니다(⑤ 고역만 빼고, p2FixedOut). 달팽이 파형이 움직이도록 FFT 분석기에도 곁가지로 잇습니다.
  * ref와 다른 점: [모르겠어요]·[못 찾겠어요] 답은 모두 없앰(사용자 지시 11/02).
  * 음성 안내(voice.js)는 지시문 순서대로. 검사 소리 앞 안내는 끊지 않고, 끝난 뒤 1초 뒤에 소리를 냄.
  * ⑦⑧은 안내 사이에 듣기만 하는 예시를 한 번 들려줌. ⑧의 답하는 연습은 이것으로 바뀜 (사용자 선택 11/05)
  * ⑤에서 삐 소리가 높아지는 동안 달팽이 선이 점점 더 꼬이고, 톡 하는 순간의 꼬임이 남음(사용자 지시, visuals.js helix)
  */
 
-const P2_CAL = 90;                 // 0 dBFS 사인파가 헤드폰에서 몇 dB SPL인가 (ref의 임시값. 실기기 측정 전)
+// 0 dBFS 사인파가 헤드폰에서 몇 dB SPL인가. 12/01 윤희언 님 EARS 실측(헤드폰 4대, 노캔 끔, 아이패드 볼륨 최대,
+// 앱 믹서의 Part 2 +10 dB 포함, 평탄화 EQ 없음). mid = 250 Hz–4 kHz(⑥⑦⑧), high = 8–18 kHz(⑤). 12/05 반영(예전 임시값 90은 약 30 dB 작았음)
+// 아이패드마다 주소 끝 ?hp=1~4로 헤드폰 번호를 정함(사용자 선택). 없거나 틀리면 1번(희언 님 제안 코드 그대로)
+const P2_CAL_BY_HP = {
+  1: { mid: 119.3, high: 116.5 },
+  2: { mid: 121.8, high: 120.3 },
+  3: { mid: 121.0, high: 119.2 },
+  4: { mid: 121.6, high: 121.1 }
+};
+const HP_NO = (() => { const n = Number(new URLSearchParams(location.search).get('hp')); return P2_CAL_BY_HP[n] ? n : 1; })();
+const P2_CAL = P2_CAL_BY_HP[HP_NO].mid;
+const P2_CAL_HIGH = P2_CAL_BY_HP[HP_NO].high;
+// ⑤ 헤드폰이 15 kHz 위에서 처지는 만큼 올림(dB). 같은 측정 곡선(좌우 파워 평균, 1/6 옥타브)이 8–18 kHz 평균보다 낮은 만큼, 최대 +12.
+// [Hz, dB] 1/24 옥타브 간격, 사이는 로그 주파수로 직선. 15 kHz 아래는 0 (평탄화 EQ가 맡을 자리, 지금은 EQ 없음). 계산은 Claude
+const HP_HIGH_BOOST = {
+  1: [[15000, 0], [15440, 0.4], [15892, 0.8], [16358, 1.5], [16837, 1.9], [17330, 3.0], [17838, 4.5], [18361, 5.4], [18899, 6.5], [19453, 8.2], [20023, 10.7]],
+  2: [[15000, 0], [15440, 0], [15892, 0], [16358, 0], [16837, 0.6], [17330, 1.8], [17838, 3.9], [18361, 5.4], [18899, 6.6], [19453, 8.2], [20023, 10.6]],
+  3: [[15000, 0], [15440, 0], [15892, 0], [16358, 0], [16837, 0.7], [17330, 2.2], [17838, 3.9], [18361, 4.8], [18899, 5.5], [19453, 6.8], [20023, 8.8]],
+  4: [[15000, 0], [15440, 0], [15892, 0], [16358, 0], [16837, 0], [17330, 1.4], [17838, 2.4], [18361, 2.9], [18899, 3.7], [19453, 5.1], [20023, 7.6]]
+};
 const P2_TIMING = { leadMs: 1000, gapMs: 600 }; // leadMs: 안내가 끝나고 검사 소리까지 (지시문: 1초 뒤)
 const PART2_ROLL_SPAN = 2.4;       // 화면 너비만큼 굴렸을 때 바뀌는 양 (-1 ~ 1 전체가 2)
 const PART2_SNAP = 0.85;          // 손을 떼면 껍질이 자리 잡는 곳 (왼쪽 -, 오른쪽 +)
@@ -156,8 +175,10 @@ function p2AddHat(buf, at, spl) {
 
 /* =====================================================================
  * ⑤ 고역 예민도 (ref js/tests/sensitivity.js)
- * 경로 u (0→1): 주파수 8 → 16 kHz (로그), 크기 60 → 15 dB SPL(명목). 0.2초 켜짐 · 0.05초 꺼짐(120 BPM 8분음표). 밑에 4분음표 킥.
- * 안 들리게 되는 순간 누름. 누른 시각에서 반응 시간 rtSec을 뺌. 소리 전에 누르면 마지막에 한 번 더.
+ * 지금 방식: 이어지는 사인파 하나를 달팽이를 밀어 8 → 20 kHz(로그)로 올리고, 안 들리게 되는 곳에서 멈춤.
+ * 크기는 높이와 상관없이 65 dB SPL(명목)이 기준(예전 ref의 '60 → 15 dB로 작아짐' 방식은 쓰지 않음, 12/05 희언 님 요청으로 주석 고침).
+ * 그 위에 sensShapeDb: 등청감 곡선으로 귀에 날카로운 높이를 누르고(①) 높을수록 조금 올리고(②) 헤드폰이 15 kHz 위에서 처지는 만큼 메움.
+ * ① 관람객 볼륨을 따르지 않음(12/05 희언 님 요청·사용자 선택: 따르면 안 들리는 지점이 볼륨을 따라감). 블루투스 벽(20.3 kHz)이 범위 밖이라 한계 앞 깎기는 없음.
  * ===================================================================== */
 
 // 슬라이더 방식: 왼쪽(8kHz) → 오른쪽(20kHz) 사인파. 달팽이를 오른쪽으로 밀어 사라지는 지점에서 손을 뗌
@@ -182,7 +203,66 @@ function sensSliderLogic() {
   };
 }
 
-// 연속 사인파 오실레이터 (슬라이더 움직임에 따라 주파수 실시간 변경)
+// 12/05 희언 님 '5번 고역 비교' 시안의 ①② 곡선(기본값 그대로). ① 누르기 점 [u, dB], u 0 = 8 kHz, 1 = 20 kHz, 사이는 PCHIP(넘침 없는 3차)
+const SENS_PRESS = [[0, -1], [0.1, -7], [0.24, -10], [0.36, -8], [0.5, -3], [0.62, 0], [1, 0]];
+const SENS_TILT = { fromHz: 12000, toHz: 20000, db: 4 }; // ② 12 kHz부터 20 kHz까지 로그 직선으로 +4 dB (시안의 '한계까지'를 검사 끝 20 kHz로, Claude가 정함)
+const SENS_FADE_SEC = 0.03; // 켤 때·끝낼 때 딸깍 없이 (시안 30 ms)
+function sensPressDb(u) {
+  const P = SENS_PRESS, n = P.length, x = P.map((p) => p[0]), y = P.map((p) => p[1]);
+  if (u <= x[0]) return y[0];
+  if (u >= x[n - 1]) return y[n - 1];
+  const h = [], d = [];
+  for (let i = 0; i < n - 1; i++) { h.push(x[i + 1] - x[i]); d.push((y[i + 1] - y[i]) / h[i]); }
+  const m = new Array(n).fill(0);
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (d[i - 1] * d[i] <= 0) m[i] = 0;
+    else { const w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); }
+  }
+  let i = 0; while (u > x[i + 1]) i++;
+  const t = (u - x[i]) / h[i], t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * y[i] + (t3 - 2 * t2 + t) * h[i] * m[i] + (-2 * t3 + 3 * t2) * y[i + 1] + (t3 - t2) * h[i] * m[i + 1];
+}
+function sensTiltDb(f) {
+  if (f <= SENS_TILT.fromHz) return 0;
+  return SENS_TILT.db * Math.min(1, Math.log(f / SENS_TILT.fromHz) / Math.log(SENS_TILT.toHz / SENS_TILT.fromHz));
+}
+function hpBoostDb(f) {
+  const pts = HP_HIGH_BOOST[HP_NO];
+  if (f <= pts[0][0]) return 0;
+  for (let i = 1; i < pts.length; i++) {
+    if (f <= pts[i][0]) {
+      const t = Math.log(f / pts[i - 1][0]) / Math.log(pts[i][0] / pts[i - 1][0]);
+      return pts[i - 1][1] + t * (pts[i][1] - pts[i - 1][1]);
+    }
+  }
+  return pts[pts.length - 1][1];
+}
+const sensUAt = (f) => Math.log(f / SENS.f0) / Math.log(SENS.f1 / SENS.f0);
+function sensShapeDb(f) {
+  return sensPressDb(sensUAt(f)) + sensTiltDb(f) + hpBoostDb(f);
+}
+const sensAmp = (f) => Math.pow(10, (SENS.spl + sensShapeDb(f) - P2_CAL_HIGH) / 20);
+
+// 화면(달팽이 선·더듬이 고리)용: 예전 임시값 P2_CAL 90 때와 같은 크기로 보이게 곱할 값. ⑤는 ① 볼륨을 안 곱하게 됐으니 그것도 되돌림
+function part2VisualGain(stage) {
+  if (stage === 'PART2_SENSITIVITY') return Math.pow(10, (P2_CAL_HIGH - 90) / 20) * AudioMix.participantGain();
+  return Math.pow(10, (P2_CAL - 90) / 20);
+}
+
+// ⑤만 ① 관람객 볼륨을 곱하지 않는 출구 (part2 믹스 버스와 달팽이 파형 분석기로)
+let part2FixedBus = null;
+function p2FixedOut() {
+  if (!part2FixedBus) {
+    part2FixedBus = p2Ctx().createGain();
+    part2FixedBus.connect(AudioMix.bus('part2'));
+    const fft = window.GlobalState.audioNodes.fft;
+    if (fft && fft.analyser) part2FixedBus.connect(fft.analyser);
+  }
+  return part2FixedBus;
+}
+
+// 연속 사인파 오실레이터 (슬라이더 움직임에 따라 주파수·크기 실시간 변경)
 let sensOsc = null;
 
 function sensToneStart(freqHz) {
@@ -192,28 +272,35 @@ function sensToneStart(freqHz) {
   const g = ctx.createGain();
   osc.type = 'sine';
   osc.frequency.value = freqHz;
-  g.gain.value = splToAmp(SENS.spl);
+  const t = ctx.currentTime;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(sensAmp(freqHz), t + SENS_FADE_SEC);
   osc.connect(g);
-  g.connect(p2Out());
+  g.connect(p2FixedOut());
   osc.start();
   sensOsc = { osc, g };
 }
 
 function sensToneSetFreq(freqHz) {
   if (!sensOsc) return;
-  sensOsc.osc.frequency.setTargetAtTime(freqHz, p2Ctx().currentTime, 0.015);
+  const t = p2Ctx().currentTime;
+  sensOsc.osc.frequency.setTargetAtTime(freqHz, t, 0.015);
+  sensOsc.g.gain.setTargetAtTime(sensAmp(freqHz), t, 0.015);
 }
 
+// 끝낼 때 30 ms 페이드 뒤 정리 (예전에는 페이드를 걸고 곧바로 끊어 딸깍 소리가 났음, 희언 님 시안의 '기존' 지적)
 function sensToneStop() {
   if (!sensOsc) return;
+  const { osc, g } = sensOsc;
+  sensOsc = null;
   try {
     const t = p2Ctx().currentTime;
-    sensOsc.g.gain.setTargetAtTime(0, t, 0.02);
-    sensOsc.osc.stop(t + 0.1);
-    sensOsc.osc.disconnect();
-    sensOsc.g.disconnect();
+    g.gain.cancelScheduledValues(t);
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(0, t + SENS_FADE_SEC);
+    osc.stop(t + SENS_FADE_SEC + 0.02);
+    osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch (e) {} };
   } catch (e) {}
-  sensOsc = null;
 }
 
 /* =====================================================================

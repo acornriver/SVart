@@ -25,6 +25,13 @@ if (mode === 'wonwoori') {
       want = await c.ev('wonwooriAzFromCenter(GlobalState.psychoProfile.raw.center)');
       await c.until(`wonwoori.az === ${want} && !wonwoori.pending`, 30000);
       note(true, `⑥ 답 ${JSON.stringify(await c.ev('GlobalState.psychoProfile.raw.center.trials.map(t => t.angle)'))} → az${String(want).padStart(3, '0')} 파일로 바뀜`);
+      // 12/05 방향 모핑: 정면과 ⑥ 방향 사이 파일(최대 4개, 5° 간격)을 받아 둠. ⑥ 답이 정면 가까이면 사이가 없어서 검사는 60°(오른쪽)·295°(왼쪽 65°) 중 하나로 바꿔 봄
+      want = Math.random() < 0.5 ? 60 : 295;
+      await c.ev(`setWonwooriDirection(${want})`);
+      await c.until(`wonwoori.az === ${want} && !wonwoori.pending`, 30000);
+      const mids = await c.ev(`wonwooriMidAzs(${want})`);
+      await c.until(`wonwoori.mids && wonwoori.mids.for === ${want} && wonwooriMidAzs(${want}).every(a => wonwoori.mids.buffers[a])`, 60000);
+      note(mids.length <= 4 && mids.every(a => a % 5 === 0), `사이 방향 ${JSON.stringify(mids)} 받아 둠`);
     },
     MUSIC: async () => {
       await c.tap((await c.targets()).tracks[0]); await sleep(1500);
@@ -40,13 +47,22 @@ if (mode === 'wonwoori') {
         const g1 = await c.ev('[tourAudio.gain.gain.value, tourAudio.orig.gain.gain.value, tourAudio.level]');
         note(g0[0] < g0[2] * 0.02 && Math.abs(g0[1] - g0[2]) < g0[2] * 0.02, `원래 소리: 방향 ${g0[0].toFixed(3)} / 정면 ${g0[1].toFixed(3)}`);
         note(g1[1] < g1[2] * 0.02 && Math.abs(g1[0] - g1[2]) < g1[2] * 0.02, `내 귀: 방향 ${g1[0].toFixed(3)} / 정면 ${g1[1].toFixed(3)}`);
-        const drift = await c.ev('Math.abs(tourAudio.orig.source.buffer.duration - tourAudio.source.buffer.duration)');
-        note(drift < 0.01, `두 파일 길이 차 ${drift.toFixed(4)} s`);
+        // 모핑: 슬라이더 어디서든 이웃한 두 층만 소리 남, 크기 합은 그대로
+        const n = await c.ev('tourAudio.layers.length');
+        note(n === 2 + (await c.ev(`wonwooriMidAzs(${want}).length`)), `층 ${n}개 (정면 + 사이 + 내 방향)`);
+        for (const m of [0, 0.3, 0.5, 0.8, 1]) {
+          await c.ev(`setResultEqMix(${m})`); await sleep(400);
+          const gs = await c.ev('tourAudio.layers.map(l => l.gain.gain.value)'), lvl = await c.ev('tourAudio.level');
+          const on = gs.map((g, i) => g > lvl * 0.02 ? i : -1).filter(i => i >= 0);
+          note(on.length <= 2 && (on.length < 2 || on[1] - on[0] === 1), `슬라이더 ${m}: 울리는 층 ${JSON.stringify(on)} (${gs.map(g => (g / lvl).toFixed(2)).join(' ')})`);
+        }
+        const drift = await c.ev('Math.max(...tourAudio.layers.map(l => Math.abs(l.source.buffer.duration - tourAudio.source.buffer.duration)))');
+        note(drift < 0.01, `층끼리 길이 차 최대 ${drift.toFixed(4)} s`);
       }
       throw new Stop();
     } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
   await c.ev('restartFlow()'); await sleep(800);
-  note(await c.ev('wonwoori.az === 0 && sampleSources.wonwoori === wonwoori.base'), '다음 관람객은 정면으로 돌아옴');
+  note(await c.ev('wonwoori.az === 0 && sampleSources.wonwoori === wonwoori.base && !wonwoori.mids'), '다음 관람객은 정면으로 돌아옴, 사이 파일 비움');
   console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
 } else if (mode === 'animalvoice') {
   // 12/02 동물 제목 녹음: 분석 목록이 시작되고 제목이 떠오를 때 그 동물의 '○○ 달팽이예요!'가 울림 (한/영)
@@ -100,11 +116,32 @@ if (mode === 'wonwoori') {
         note(true, `${lang}: 버튼 ${touch ? '터치' : '클릭'} → 보내기 시작 (작가 곡 ${await c.ev('TOUR_REQUIRED.filter(i => (tourState().completed || []).includes(i)).length')}곡 들은 채)`);
         await c.until('!towerCard.hidden', 15000);
         note(await c.ev('musicSend.hidden'), `${lang}: QR·크레딧 화면, 버튼 사라짐`);
+        const t1 = await c.ev("towerCard.querySelector('.tower-tap').textContent"); await sleep(2200);
+        const t2 = await c.ev("towerCard.querySelector('.tower-tap').textContent");
+        note(/[45]:\d\d/.test(t1) && t1 !== t2, `${lang}: QR 화면 남은 시간이 줄어듦 (${t1} → ${t2})`);
         await c.shot('music-send-qr');
         throw new Stop();
       } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
     await c.ev('restartFlow()'); await sleep(800);
     note(await c.ev('musicSend.hidden'), `${lang}: 다음 관람객 첫 화면에 버튼 없음`);
+    note(await c.ev("GlobalState.lang === 'ko' && document.querySelector('.intro .tap').textContent === '화면을 눌러 시작해요'"), `${lang}: 다음 관람객 첫 화면은 한국어, '화면을 눌러 시작해요' 보임`);
+    await c.shot('next-intro');
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
+} else if (mode === 'hp') {
+  // 12/05 희언 님 요청: ?hp=번호별 P2_CAL, ⑤ 고역은 ① 볼륨과 상관없이 고정 크기 + 등청감 곡선 + 15 kHz 위 헤드폰 보정, 켜고 끌 때 페이드
+  for (const hp of [null, 3]) {
+    const c = await launch(process.argv[2] + '-hp' + (hp || 'none'), { url: 'http://localhost:8765/index.html' + (hp ? '?hp=' + hp : '') });
+    const cal = await c.ev('[HP_NO, P2_CAL, P2_CAL_HIGH]');
+    note(hp ? cal.join() === '3,121,119.2' : cal.join() === '1,119.3,116.5', `?hp=${hp ?? '(없음)'} → 헤드폰 ${cal[0]}번, P2_CAL 중역 ${cal[1]} / 고역 ${cal[2]}`);
+    const shape = await c.ev('[8000, 10000, 11500, 13000, 16000, 18000, 20000].map(f => [f, +sensShapeDb(f).toFixed(1)])');
+    note(true, `⑤ 크기 곡선(dB): ${shape.map(([f, d]) => (f / 1000) + 'k ' + d).join(', ')}`);
+    try { await visitor(c, { PART2_SENSITIVITY: async () => {
+      await c.until("GlobalState.part2.phase === 'adjusting' && !!sensOsc", 30000); await sleep(300);
+      const r = await c.ev("(() => { const f = sensOsc.osc.frequency.value; return { f, g: sensOsc.g.gain.value, want: sensAmp(f), fixed: part2FixedBus.gain.value, part: AudioMix.participantGain() }; })()");
+      note(Math.abs(r.g - r.want) < r.want * 0.02 && r.fixed === 1, `⑤ ${Math.round(r.f)} Hz 크기 ${(20 * Math.log10(r.g)).toFixed(1)} dBFS = 65 dB SPL + 곡선 − P2_CAL 고역, ① 볼륨(${(20 * Math.log10(r.part)).toFixed(1)} dB)은 안 곱함`);
+      throw new Stop();
+    } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
     console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
   }
 } else if (mode === 'artistvideo') {
@@ -238,7 +275,8 @@ if (mode === 'wonwoori') {
       await sleep(60);
       const end = await c.ev('({ v: adjustValue, over: GlobalState.part1.overshoot, stretch: sculpt.stretch, ring: sculpt.hit })');
       if (!touch) await c.shot(`sculpt-${key}-stretch`);
-      note(end.v === 10 && end.over > 0 && end.stretch > 0.05 && end.ring, `${tag} ${name}: 끝에서 더 밀면 값은 +10에서 멈추고 몸이 늘어나며 고리 (${JSON.stringify(end)})`);
+      note(end.v === 10 && end.over > 0.3 && end.stretch > 0.01 && Math.abs(end.stretch - 0.16 * Math.tanh(end.over * 0.22)) < 0.01 && end.ring, // 시작값이 무작위라 넘친 양이 매번 달라 공식대로 늘어나는지 봄 (12/05)
+         `${tag} ${name}: 끝에서 더 밀면 값은 +10에서 멈추고 몸이 늘어나며 고리 (${JSON.stringify(end)})`);
       await c.up({ x: o.x, y: Math.max(4, y) }); await sleep(900);
       const back = await c.ev('({ stretch: sculpt.stretch, ghost: !!sculpt.ghost, v: adjustValue })');
       note(Math.abs(back.stretch) < 0.02 && back.v === 10, `${tag} ${name}: 손을 떼면 고무줄처럼 돌아옴 (${JSON.stringify(back)})`);
@@ -351,7 +389,7 @@ if (mode === 'voiceoff') {
     note(subtitles > 20 && voiced === 0, `${lang}: 음성 끄고 완주. 자막 관측 ${subtitles}회, 음성 게인이 0보다 컸던 횟수 ${voiced}회`);
     await sleep(600);
     note(await c.ev('GlobalState.voiceOn === true && !document.querySelector(".intro .spk").classList.contains("muted")'), `${lang}: 다음 관람객에게는 음성이 다시 켜짐`);
-    note(true, `${lang}: 다음 관람객의 첫 화면 언어 = ${await c.ev('GlobalState.lang')} (언어는 초기화하지 않음)`);
+    note(await c.ev("GlobalState.lang === 'ko' && document.querySelector('.intro [data-lang=ko]').classList.contains('on')"), `${lang}: 다음 관람객의 첫 화면은 한국어 (12/05부터)`);
     console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
   }
 }

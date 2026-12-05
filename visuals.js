@@ -101,6 +101,7 @@ let antCycle = { start: 0, explore: 4.5 };      // 우세 귀 더듬이 한 바�
 let antDom = { L: 0, R: 0 };                    // 우세 귀 효과 정도 (부드럽게 따라감)
 let shellAt = null;         // { x, y, r }
 let resultAction = null;
+let waveScaled = null; // Part 2 화면용 파형 (part2VisualGain)
 const RESULT_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 const resultPet = { active: false, angle: -Math.PI / 2, x: 0, y: 0, releasedAt: -1e9 };
 
@@ -189,7 +190,8 @@ function showTowerCard(url) {
   qr.hidden = !hasQr;
   q('h2').textContent = t('sent.title');
   q('.tower-lead').textContent = hasQr ? t('tower.scan') : t('sent.sub');
-  q('.tower-tap').textContent = t('tower.tap');
+  towerCardAt = millis();
+  syncTowerCountdown();
   q('.tower-home').textContent = currentLang() === 'ko' ? '처음으로' : 'Back to start';
   q('h3').textContent = credits.work;
   q('.tower-artist').textContent = credits.artist;
@@ -198,6 +200,15 @@ function showTowerCard(url) {
   q('.tower-tracks').replaceChildren(...pairs(credits.tracks));
   towerCardAt = millis();
   towerCard.hidden = false;
+}
+
+// QR 화면의 남은 시간 (5분 뒤 처음으로, tour.js의 SEND_HOLD_MS). 매 프레임 부르지만 글자가 바뀔 때만 고침 (12/05)
+function syncTowerCountdown() {
+  if (!towerCard) return;
+  const left = Math.max(0, Math.min(SEND_HOLD_MS / 1000, Math.ceil((towerCardAt + SEND_HOLD_MS - millis()) / 1000))); // 화면이 뜬 때부터 5:00
+  const text = t('tower.tap').replace('{t}', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
+  const el = towerCard.querySelector('.tower-tap');
+  if (el.textContent !== text) el.textContent = text;
 }
 
 function hideTowerCard() {
@@ -236,6 +247,7 @@ function renderVisuals() {
   if (stage !== lastStage) onStageChange(stage);
   syncResultAction();
   syncMusicSend();
+  if (towerCard && !towerCard.hidden) syncTowerCountdown();
 
   if (stage === 'NAMED' && IntroSequence.busy()) {
     IntroSequence.draw();
@@ -248,6 +260,13 @@ function renderVisuals() {
 
   const fft = window.GlobalState.audioNodes.fft;
   wave = fft ? fft.waveform() : null;
+  // 12/05 P2_CAL을 실측값(약 120)으로 바꾸며 Part 2 검사음이 약 30 dB 작아짐. 달팽이 선·더듬이 고리는 예전 크기로 보이게 화면에서만 키움
+  if (wave && stage.startsWith('PART2_')) {
+    const k = part2VisualGain(stage);
+    if (!waveScaled || waveScaled.length !== wave.length) waveScaled = new Float32Array(wave.length);
+    for (let i = 0; i < wave.length; i++) waveScaled[i] = wave[i] * k;
+    wave = waveScaled;
+  }
   if (confirmFx && millis() - confirmFx.at < CONFIRM_FX.freezeMs && confirmFx.wave) wave = confirmFx.wave; // 확정 순간 파형이 잠깐 멈춤
   pulse = getBeatPulse();
   updateTone(stage);
@@ -330,12 +349,13 @@ function setupIntro(onSubmit) {
     '<span class="dots">…</span>' +
     '<span class="br">]</span><span class="after"></span>' +
     '</button>' +
-    '<div class="hint"></div>';
+    '<div class="hint"></div><div class="tap"></div>';
   document.body.appendChild(wrap);
 
   intro = {
     wrap,
     hint: wrap.querySelector('.hint'),
+    tap: wrap.querySelector('.tap'),
     before: wrap.querySelector('.before'),
     after: wrap.querySelector('.after'),
     titleBtn: wrap.querySelector('.title-btn'),
@@ -346,6 +366,7 @@ function setupIntro(onSubmit) {
   function startFlow() {
     if (intro.wrap.classList.contains('started')) return;
     intro.hint.style.opacity = 0;
+    intro.tap.style.opacity = 0;
     intro.wrap.classList.add('started');
     intro.titleBtn.disabled = true;
     intro.wrap.querySelectorAll('.langs button').forEach(button => { button.disabled = true; });
@@ -426,12 +447,14 @@ function refreshIntroText() {
 // 첫 화면 안내
 function refreshIntroHint() {
   intro.hint.textContent = t('intro.headphones');
+  intro.tap.textContent = t('intro.tap');
 }
 
 function showIntro() {
   exitFullscreen();
   intro.wrap.classList.remove('gone', 'out', 'started');
   intro.hint.style.opacity = 1;
+  intro.tap.style.opacity = '';
   intro.titleBtn.disabled = false;
   intro.wrap.querySelectorAll('button').forEach(button => { button.disabled = false; });
   intro.wrap.querySelectorAll('.before, .after, .br, .dots').forEach(span => { span.style.opacity = ''; span.style.left = ''; });

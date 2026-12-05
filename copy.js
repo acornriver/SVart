@@ -95,6 +95,7 @@ const COPY = {
     'intro.after': ' 이다',
     'intro.placeholder': '이름',
     'intro.headphones': '헤드폰을 착용해주세요.',
+    'intro.tap': '화면을 눌러 시작해요', // 12/05 일반 관람객 QC: 누르면 시작한다는 걸 알기 어려웠음 (사용자 선택, 문구는 Claude가 정함)
     'intro.name': '괄호 안에 이름을 입력해주세요.',
     'intro.done': '입력을 마치면 키보드의 완료를 눌러주세요.',
     'intro.voice': '음성 안내',
@@ -109,7 +110,7 @@ const COPY = {
     'music.towerArrow': '청감 타워로 보내기',
     'result.compare': '비교하며 듣기',
     'hint.result1': '슬라이더로 원래 소리와 내 귀 소리를 비교해보세요',
-    'hint.result2': '달팽이를 오른쪽으로 밀면 청감타워로 가요',
+    'hint.result2': '달팽이를 오른쪽으로 밀면 청감 타워로 가요',
     'result.eqOrig': '원래 소리',
     'result.eqMine': '내 귀',
 
@@ -140,10 +141,10 @@ const COPY = {
     'place.water': '당현천 소리',
     'place.train-go': '중계역 지하철 소리',
     'place.car-move': '북서울미술관 앞 소리',
-    'sent.title': '청감타워로 갔어요',
+    'sent.title': '청감 타워로 갔어요', // 12/05 띄어쓰기를 녹음(m9-8)·버튼과 같게 (사용자 선택)
     'sent.sub': '다음 귀를 기다릴게요',
     'tower.scan': '휴대폰으로 내 달팽이와 다른 귀의 소리를 들어보세요',
-    'tower.tap': '5분 후 처음으로 돌아가요',
+    'tower.tap': '{t} 뒤 처음으로 돌아가요', // {t} = 남은 시간 m:ss (12/05, 사용자 선택)
     'word.low': '저음',
     'word.high': '고음',
     'row.volume': '크기',
@@ -174,6 +175,7 @@ const COPY = {
     'intro.after': '',
     'intro.placeholder': 'name',
     'intro.headphones': 'Please put on your headphones.',
+    'intro.tap': 'Tap anywhere to start',
     'intro.name': 'Please enter your name inside the brackets.',
     'intro.done': 'When you’re finished, tap Done on the keyboard.',
     'intro.voice': 'Voice guide',
@@ -222,7 +224,7 @@ const COPY = {
     'sent.title': 'Off to the Hearing Tower',
     'sent.sub': 'Waiting for the next ear',
     'tower.scan': 'Use your phone to hear your snail and the sound of other ears',
-    'tower.tap': 'Returns to the start after five minutes',
+    'tower.tap': 'Returns to the start in {t}',
     'word.low': 'low',
     'word.high': 'high',
     'row.volume': 'Size',

@@ -98,6 +98,9 @@
     .intro .before, .intro .after { display: inline; }
     .intro .br { color: #ff3b1f; position: relative; }
     .intro .dots { color: #f5f5f0; letter-spacing: .15em; }
+    .intro .tap { margin-top: 18px; font-size: clamp(15px, 2vw, 19px); letter-spacing: .06em; color: #80807c; animation: intro-tap 3.2s ease-in-out infinite; transition: opacity .4s ease; } /* 12/05 '화면을 눌러 시작해요', 천천히 숨쉬듯 (강한 깜빡임 아님) */
+    @keyframes intro-tap { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .intro .tap { animation: none; } }
     .intro .hint { white-space: pre-line; line-height: 1.7; font-size: clamp(18px, 2.6vw, 24px); letter-spacing: .04em; color: #bdbdb7; transition: opacity .4s ease; display: block; }
 
     /* 보낸 뒤 QR · 크레딧 화면 (visuals.js의 towerCard). 11/15 자간·글자 정리: 왼쪽은 QR 안내, 오른쪽은 얇은 선으로 나눈 크레딧 */

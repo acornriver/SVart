@@ -464,6 +464,7 @@ function restartFlow() {
   hushVoice();
   unlockInput(0);
   setVoiceOn(true); // 다음 관람객은 음성이 켜진 채로
+  gs.lang = 'ko'; // 다음 관람객의 첫 화면은 한국어로 (12/05 일반 관람객 QC, 사용자 선택. 예전엔 영어 관람객 뒤 영어로 남았음)
   resetVoiceLevel();
   stopVoice();
   leavePart2();
