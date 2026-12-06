@@ -144,7 +144,7 @@ await check("!MemeFX.busy() && !document.body.dataset.memeCue", 'Departure still
 await until('sendProgress() === 1');
 await delay(700); await shot('plain-arrival');
 await check("!MemeFX.busy() && !document.querySelector('.meme-pop.on')", 'Arrival still played an effect');
-await until('towerCard && !towerCard.hidden'); await delay(1700); await ev('towerCard.click()'); // QR card (11/13): tap returns to the start
+await until('towerCard && !towerCard.hidden'); await delay(1700); await ev("towerCard.querySelector('.tower-home').click()"); // QR card (12/02): home button returns to the start
 await until("GlobalState.currentStage === 'INIT'");
 await check("!MemeFX.busy() && !document.querySelector('.meme-pop.on')", 'Arrival leaked after reset');
 console.log('departure/arrival without FX passed');
