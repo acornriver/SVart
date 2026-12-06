@@ -3,7 +3,7 @@
 > 새 세션의 Claude가 기획 맥락과 작업 상태를 되살리도록 정리한 문서입니다. **1장은 지금 코드가 실제로 하는 일만** 적습니다. 바뀐 이력은 8장에 날짜순으로 한 줄씩 적습니다.
 > 2026-11-11에 전체를 다시 썼습니다. 그 전까지의 상세 기록(측정값, 검증 로그, 결정 과정)은 `docs/claude-md-archive-2026-11-10.md`에 그대로 있습니다. 거기 적힌 내용이 이 파일과 다르면 **이 파일이 우선**입니다.
 > 원본 기획 노트(구글 문서, 탭 7개): https://docs.google.com/document/d/1lvRkOvNhYoEwaH0vZ722evPZJd7nsCxDZIikOcwyQBo/edit
-> 기획이 바뀌면 1장을 고치고 8장에 한 줄을 더합니다. 마지막 정리: 2026-12-05
+> 기획이 바뀌면 1장을 고치고 8장에 한 줄을 더합니다. 마지막 정리: 2026-12-06
 
 ---
 
@@ -358,7 +358,7 @@ node tests/e2e/stall.mjs /tmp/svart-stall
 
 - **12/06** 원우리 작가 제보 5건(사용자 지시 '파악하고 수정하고 main까지'): ① 클릭 잡음(가장 중요): 원인과 대책은 1-5 ② ④ 달팽이 몸 톡으로도 A/B/C 고르기·재생 ③ 감상: 세 곡 뒤 바로 크레딧 대신 '청감 타워로 갈까요?' + 보내기/계속 감상, 음악은 계속(안내 `m9-8a`, 1분 무응답이면 보내기 = 사용자 선택) ④ 크레딧 '[...]' ⑤ 청감타워 휴대폰 음악이 작음: 휴대폰 파일이 약 −34 LUFS(북서울 소리 −42~−49)인데 코드가 0.23배를 더 곱해 실제 약 −47~−62 LUFS였음 → 6곡을 −18 LUFS·트루피크 −1.5 dBTP로 다시 만들고(`scripts/prepare-tower-mobile-audio.py`, 원우리는 정면 원본 WAV) 출력 1배 + 마지막 피크 리미터(SVartTower `mobile/audio.js`, 숫자는 Claude가 정함). 테스트를 선택지 흐름으로 고침(`qc/lib.mjs`, `fast-flow.mjs`, `continuous-guides.mjs`, 타워 `system-qc.cjs`의 12/02 여섯 곡 자동 전송 검사도). 실기기·휴대폰 청취 미확인.
 - **12/06 (2차)** QC·UX 다듬기 6건(자율 작업, 사용자 지시로 `main` 배포): ① `m9-8a`를 한/영 `segments.json`에 등록해 `split-memesound.py --verify-only --verify-levels` 통과(한 45·영 44) ② 감상 화면 1024×704 여백 확보(`TRACK_GRID.yLow` 0.475), 진행 막대 시작을 시간 텍스트 너비에 맞추고 곡 버튼·진행 막대·EQ 슬라이더 좌우 끝(960) 정렬 ③ 분석 화면 1024×704에서 긴 항목 줄바꿈 시 하단 버튼과 겹치지 않게 자동 여백·크기 조정 ④ 멀티터치 `touchEnded`에서 남은 손가락이 있으면 누르기 유지, `inputLocked()` 시 `pointerCancel()` 호출 ⑤ `stopTour()`·`restartFlow()` 잔여 상태 정리 ⑥ QR 배경 `cursor: pointer` 제거 및 버튼 호버·눌림 피드백. 공유용 HTML `docs/update-2026-12-06.html`. 단위·자산·음성·한/영 빠른 flow·stall·continuous-guides·edge 12모드·touch 한/영·soak 4명 통과, 1024×768·704 스크린샷 확인. 실기기·헤드폰 미확인.
-- **12/06 (3차)** 사용자 요청 '또 그런 버그 없는지 심층적으로': 소리 계측 도구로 모든 단계 연타 점검 → 바로 끊음 5군데 페이드, EQ 계단 변화 부드럽게, 쓰지 않는 Tone.js AudioContext 닫기, ④ 소리 없는 멜로디 누적 제거, 감상 곡 바꿀 때 멈춤 여유, 인트로 시작 여유(1-5). 새 검사 `tests/e2e/qc/clicks.mjs`(+ `audio-instrument.js`, `lib.mjs`의 `preload`). 실기기·헤드폰 미확인.
+- **12/06 (3차)** 사용자 요청 '또 그런 버그 없는지 심층적으로': 소리 계측 도구로 모든 단계 연타 점검 → 바로 끊음 5군데 페이드, EQ 계단 변화 부드럽게, 쓰지 않는 Tone.js AudioContext 닫기, ④ 소리 없는 멜로디 누적 제거, 감상 곡 바꿀 때 멈춤 여유, 인트로 시작 여유(1-5). 새 검사 `tests/e2e/qc/clicks.mjs`(+ `audio-instrument.js`, `lib.mjs`의 `preload`). 회귀 검사(한/영 빠른 flow 85.5/84.6초, stall, edge 7종, 인트로, 코드 읽기, 터치, soak 4명, meme-sfx, continuous-guides) 통과, `clicks.mjs` `FAILS: []`·동시 소리 최대 15. 사용자 지시로 `dev`·`main` 푸시(`229a669`), Pages 반영 확인. 구글 문서 작업 노트에 탭 '12/06 민혁 업데이트 (2) 클릭 잡음 심층 점검'(반영·업데이트·검사·확인 부탁) 추가. 실기기·헤드폰 미확인.
 
 ## 12/02 전시 연결 복구 QC (Codex)
 
