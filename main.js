@@ -307,7 +307,9 @@ function tapAt(px, py, pressedMs) {
       tapRegisterCard(spot);
       return;
     }
-    // 몸 톡은 넘어가지 않음. 다른 단계처럼 몸을 꾹 눌러야 다음으로 (12/03 사용자 선택: 껍질을 고르다 몸을 스치면 넘어가 버렸음)
+    // 몸을 톡 해도 누른 가로 위치로 A/B/C를 고름(12/05 원우리 작가 요청: 몸 위에서는 멜로디가 안 나왔음).
+    // 넘어가기는 여전히 몸을 꾹(12/03 사용자 선택)
+    if (hitSnail(px, py)) { tapRegisterCard(registerSpotByX(px)); return; }
   }
   if (pressedMs < REPLAY_TAP_MS && (hitSnail(px, py) || hitAntenna(px, py)) && canReplay()) {
     replayPart2(); // ④는 A/B/C를 눌러 다시 들음 (canReplay가 false)

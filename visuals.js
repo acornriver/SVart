@@ -142,14 +142,38 @@ function setupMusicSend() {
     sendToTower();
   });
   document.body.appendChild(musicSend);
+  // 작가 세 곡 뒤 선택지 두 개 (12/06 작가 요청). 질문 글은 캔버스 위쪽에 크게(drawMusicText)
+  musicChoice = document.createElement('div');
+  musicChoice.className = 'music-choice';
+  musicChoice.hidden = true;
+  musicChoice.innerHTML = '<button type="button" class="send"></button><button type="button" class="stay"></button>';
+  ['mousedown', 'touchstart', 'touchend'].forEach(name => musicChoice.addEventListener(name, event => event.stopPropagation()));
+  const pick = (fn) => () => {
+    if (gs().currentStage !== 'MUSIC' || tourState().sendAt !== null || inputLocked() || portraitBlocked()) return;
+    pointerCancel();
+    lastActivity = millis();
+    fn();
+  };
+  musicChoice.querySelector('.send').addEventListener('click', pick(sendToTower));
+  musicChoice.querySelector('.stay').addEventListener('click', pick(keepListening));
+  document.body.appendChild(musicChoice);
 }
+let musicChoice = null;
 
 function syncMusicSend() {
   if (!musicSend) return;
   const b = musicSend.querySelector('button'), n = musicSend.querySelector('small');
   if (b.textContent !== t('music.send')) b.textContent = t('music.send');
   if (n.textContent !== t('music.sendNote')) n.textContent = t('music.sendNote');
-  musicSend.hidden = gs().currentStage !== 'MUSIC' || tourState().sendAt !== null || millis() - resultAt < RESULT_TEXT_DELAY * 0.5 || !!MemeFX.activeKey();
+  const inMusic = gs().currentStage === 'MUSIC' && tourState().sendAt === null && millis() - resultAt >= RESULT_TEXT_DELAY * 0.5 && !MemeFX.activeKey();
+  const choice = inMusic && towerPromptOn();
+  musicSend.hidden = !inMusic || choice; // 선택지가 떠 있는 동안엔 아래 보내기 글자 대신 두 버튼
+  if (musicChoice) {
+    const s = musicChoice.querySelector('.send'), k = musicChoice.querySelector('.stay');
+    if (s.textContent !== t('music.choiceSend')) s.textContent = t('music.choiceSend');
+    if (k.textContent !== t('music.choiceStay')) k.textContent = t('music.choiceStay');
+    musicChoice.hidden = !choice;
+  }
 }
 
 /* ---------- 보낸 뒤: QR · 크레딧 화면 (원우리 작가 지시 11/13) ---------- */
@@ -641,6 +665,11 @@ function registerSpotAt(px, py) {
   // 몸 윤곽선 안쪽(바로 위 REGISTER_BACK_PAD 포함)만 빼고, 달팽이 밖이면 위·아래·옆 어디든 가로 위치로 고름.
   // 예전에는 몸 아래가 빠져 A·C는 달팽이 밖에서도 눌리는데 B는 등 위 좁은 띠에서만 눌렸음 (12/03 원우리 작가 QC)
   if (!onShell && py > bodyTopAt(px) - REGISTER_BACK_PAD && hitSnail(px, py)) return -1;
+  return registerSpotByX(px);
+}
+
+// 가로 위치만으로 A/B/C (몸 위 톡에도 씀, 12/05)
+function registerSpotByX(px) {
   const xs = REGISTERS.map((r) => lastShape.cx + SHELL_SPOT[r.id] * cur.R0);
   if (px < (xs[0] + xs[1]) / 2) return 0;
   if (px < (xs[1] + xs[2]) / 2) return 1;

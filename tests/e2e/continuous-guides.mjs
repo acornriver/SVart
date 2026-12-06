@@ -71,10 +71,22 @@ try {
     TOUR_PLACES.forEach(p=>{sampleSources[p.key].buffer=getAudioContext().createBuffer(1,22050,44100)});goToStep(9);`);
   await sleep(200); await c.ev('selectTourPlace(4)');
   await sleep(900); await c.shot('music');
-  await c.until('towerCard && !towerCard.hidden',30000);
+  // 12/06: 세 곡 뒤 선택지. 음악은 계속(다음 소리), '계속 감상' → 여섯 소리 차례로, 세 곡을 다시 다 들으면 선택지가 또 뜨고 1분 무응답이면 보내기
+  await c.until('towerPromptOn() && !musicChoice.hidden',30000);
   const order = await c.ev('order');
-  assert.deepEqual(order.slice(-4),[4,0,1,2],'순서: '+JSON.stringify(order));
-  assert.equal(await c.ev('[0,1,2].every(i=>tourState().completed.includes(i)) && !tourState().completed.includes(3) && !tourState().completed.includes(5)'),true);
+  assert.deepEqual(order.slice(-5),[4,0,1,2,3],'순서: '+JSON.stringify(order));
+  assert.equal(await c.ev('[0,1,2].every(i=>tourState().completed.includes(i)) && !tourState().completed.includes(5) && tourState().sendAt===null'),true);
+  await c.shot('choice');
+  await c.ev("musicChoice.querySelector('.stay').click()"); await sleep(300); // 선택지 표시는 다음 그리기에서 바뀜
+  assert.equal(await c.ev('musicChoice.hidden && !musicSend.hidden && tourState().freePlay && tourState().choiceAt===null'),true);
+  await c.until('towerPromptOn()',30000);
+  const order2 = await c.ev('order');
+  assert.ok(order2.length >= order.length + 4, '계속 감상 뒤 여섯 소리 차례로: '+JSON.stringify(order2));
+  const shownChoice = await c.ev('tourState().choiceAt');
+  await c.until('tourState().sendAt!==null',65000);
+  assert.ok((await c.ev('tourState().sendAt')) - shownChoice >= 59900, '1분 무응답이면 보내기');
+  await c.until('towerCard && !towerCard.hidden',30000);
+  console.log('✓ 세 곡 뒤 선택지·음악 계속, 계속 감상 → 여섯 소리, 다시 선택지 1분 무응답 → 보내기');
   await c.shot('qr');
   await sleep(1600);await c.ev('towerCard.click()');
   assert.equal(await c.ev('GlobalState.currentStage'),'MUSIC');

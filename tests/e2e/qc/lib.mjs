@@ -128,7 +128,10 @@ export async function visitor(c, hooks = {}, { send = true } = {}) {
   // Fast QC ends short decoded fixtures naturally; normal-speed QC plays the full playlist.
   if (c.fast) await c.ev(`hushVoice();tourState().completed=[];
     TOUR_PLACES.forEach(p=>{sampleSources[p.key].buffer=getAudioContext().createBuffer(1,22050,44100)});selectTourPlace(0);`);
-  await c.until('GlobalState.tour.sendAt !== null', c.fast ? 10000 : 3600000);
+  // 12/06: 작가 세 곡 뒤 '청감 타워로 갈까요?' 선택지 → 보내기 버튼
+  await c.until('towerPromptOn() && !musicChoice.hidden', c.fast ? 10000 : 3600000);
+  if (c.touch) await c.tap(await c.center('.music-choice .send')); else await c.ev("musicChoice.querySelector('.send').click()");
+  await c.until('GlobalState.tour.sendAt !== null', 5000);
   await c.until('towerCard && !towerCard.hidden'); await hook('CARD');
   await sleep(1800);
   if (c.touch) await c.tap(await c.center('.tower-home')); else await c.ev('towerCard.querySelector(".tower-home").click()');

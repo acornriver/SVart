@@ -153,7 +153,8 @@ function scheduleBeat() {
   if (beatNextTime < ctx.currentTime - 0.1) beatNextTime = ctx.currentTime + 0.05;
   const stepDur = 60 / BEAT.bpm / 4;
   while (beatNextTime < ctx.currentTime + BEAT.lookahead) {
-    playBeatStep(beatStep, beatNextTime, stepDur);
+    // 화면 쪽이 잠깐 밀려 이미 지난 시각이면 그 박은 건너뜀: 늦게 치면 엔벨로프 중간부터 시작해 '딱' 소리가 남 (12/05 작가 제보, Claude가 정함)
+    if (beatNextTime > ctx.currentTime + 0.005) playBeatStep(beatStep, beatNextTime, stepDur);
     beatNextTime += stepDur;
     beatStep = (beatStep + 1) % BEAT.steps;
   }

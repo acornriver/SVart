@@ -80,6 +80,7 @@ const MELODY_PARTIALS = [   // 배음 번호, 크기, 사라지는 빠르기(초
 const MELODY_ECHO = { time: 0.3, feedback: 0.22, wet: 0.18 };
 const MELODY_BASE_AMP = 0.42;   // 삼각파 서스테인 0.3과 비슷하게 들리도록 (귀로 다시 맞출 것)
 const MELODY_GAP = 0.7;
+const REGISTER_RETAP_MS = 250;
 
 // 11/12 저음 추가 조정: A는 E♭3에서 D♭3로 2반음 더 내림.
 // 11/13 사용자 지시: A를 2반음 더 내려 B2로. B(C4)·C(A4)와의 간격은 13반음·9반음.
@@ -95,6 +96,7 @@ const REGISTER_PEAK_Q = 1;
 const REGISTER_CALIB_KEY = 'svart.registerTest.v5'; // v5: 세 음역을 실제 멜로디의 K 가중 레벨로 맞춤
 const REGISTER_LOUD_TARGET = LOUD_TARGET * Math.pow(10, 2 / 20);
 let registerLevels = {};
+let registerBuffers = {}; // 12/05: 멜로디를 미리 그려 둔 소리 (탭마다 사인파 50개를 새로 만들지 않음)
 let registerCalibrated = null;
 
 // 오디오 노드 내부 참조
@@ -759,6 +761,7 @@ function startRegisterTrial() {
   reg.order = REGISTERS.map((r) => r.id);
   reg.playOrder = [1, 0, 2]; // 화면 A(저)·B(중)·C(고), 처음 재생만 B→A→C (사용자 확정 2026-11-09)
   reg.selectedCard = -1;
+  reg.lastTap = 0;
   reg.blockedTap = null;
   reg.playingCard = -1;
   reg.isAutoPlaying = true;
@@ -798,6 +801,9 @@ async function tapRegisterCard(i) {
   const reg = window.GlobalState.part1.register;
   if (reg.isAutoPlaying) { reg.blockedTap = { i, at: millis() }; return; } // 자동 재생 중엔 고르지 않고 누른 글자만 깜빡 (12/03)
 
+  // 같은 글자를 0.25초 안에 다시 누르면 무시(연타로 멜로디가 계속 새로 시작되지 않게, 12/05 Claude가 정함)
+  if (reg.selectedCard === i && reg.lastTap && millis() - reg.lastTap < REGISTER_RETAP_MS) return;
+  reg.lastTap = millis();
   reg.selectedCard = i;
   const token = ++registerPlayToken;
   reg.playingCard = i;
@@ -827,9 +833,21 @@ function confirmRegister() {
  */
 function playRegister(registerId) {
   stopVoice();
-  const voice = createRegisterVoice(registerId, getAudioContext(), masterGain.input);
+  const ctx = getAudioContext(), buffer = registerBuffers[registerId];
+  // 12/05 작가 제보(C 연타 뒤 클릭 노이즈가 계속): 예전엔 탭마다 사인파·게인 약 100개와 메아리 고리를 새로 만들어
+  // 연타하면 수천 개가 한꺼번에 살아 있었음. 미리 그린 소리 하나만 틂(그리기 전이면 예전 방식).
+  const voice = buffer ? createBufferVoice(buffer, ctx, masterGain.input) : createRegisterVoice(registerId, ctx, masterGain.input);
   currentVoice = voice;
   setTimeout(() => disposeVoice(voice), voice.duration * 1000);
+}
+
+function createBufferVoice(buffer, ctx, destination) {
+  const src = ctx.createBufferSource(), out = ctx.createGain();
+  src.buffer = buffer; src.connect(out); out.connect(destination);
+  src.start(ctx.currentTime + 0.03);
+  src.onended = () => disposeVoice(voice);
+  const voice = { oscs: [src], out, nodes: [], disposed: false, duration: buffer.duration + 0.2 };
+  return voice;
 }
 
 // Shared by playback and OfflineAudioContext mix verification.
@@ -896,6 +914,12 @@ async function calibrateRegisterLevels() {
     const buffer = await ctx.startRendering();
     const measured = measureLoudness(bufferChannels(buffer), sr);
     registerLevels[reg.id] = Math.min(REGISTER_LOUD_TARGET / measured.kRms, BEAT_PEAK_CEIL / measured.peak);
+  }
+  // 실제로 틀 소리(크기 맞춤·메아리 꼬리 포함)를 한 번씩 그려 둠
+  for (const reg of REGISTERS) {
+    const ctx = new Off(2, Math.ceil((MELODY_LENGTH + 2.5) * sr), sr);
+    createRegisterVoice(reg.id, ctx, ctx.destination);
+    registerBuffers[reg.id] = await ctx.startRendering();
   }
 }
 

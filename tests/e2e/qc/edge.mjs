@@ -238,14 +238,19 @@ if (mode === 'wonwoori') {
       note(await c.ev(`GlobalState.part1.register.selectedCard === ${i} && GlobalState.currentStage === 'PART1_REGISTER'`), `${tag}: ④ 등 위 ${'ABC'[i]} 자리 톡 → ${'ABC'[i]} 선택, 확정 안 됨`);
     }
     // 12/03: 몸 톡으로는 넘어가지 않음, 고르는 자리(몸 밖)를 꾹 눌러도 넘어가지 않음, 몸을 꾹 = 다음 (안내 중이어도)
-    await c.tap({ x: sp[0].x, y: body }); await sleep(200);
-    note(await c.ev("GlobalState.currentStage === 'PART1_REGISTER' && GlobalState.part1.register.selectedCard === 1"), `${tag}: ④ 몸 톡 → 넘어가지 않음`);
+    // 12/05 작가 요청: 몸 위 톡도 가로 위치로 A/B/C를 고름(넘어가지는 않음)
+    // 빠른 모드는 wait가 8배 빨라 playingCard가 금방 -1로 돌아오므로 playRegister 호출로 재생을 확인
+    await c.ev('window._regPlays=[]; if(!window._regWrapped){const o=playRegister; playRegister=function(id){_regPlays.push(id); return o.apply(this,arguments)}; window._regWrapped=true}');
+    for (const i of [0, 2]) {
+      await c.tap({ x: sp[i].x, y: body }); await sleep(300);
+      note(await c.ev(`GlobalState.currentStage === 'PART1_REGISTER' && GlobalState.part1.register.selectedCard === ${i} && _regPlays.at(-1) === GlobalState.part1.register.order[${i}]`), `${tag}: ④ 몸 위 ${'ABC'[i]} 쪽 톡 → ${'ABC'[i]} 선택·재생, 넘어가지 않음`);
+    }
     { const p = { x: sp[1].x, y: await backY(sp[1].x) }; await c.down(p); await sleep(1200); await c.up(p); await sleep(200); }
     note(await c.ev("GlobalState.currentStage === 'PART1_REGISTER'"), `${tag}: ④ 등 위(고르는 자리)를 꾹 → 넘어가지 않음`);
     const midGuide = await c.ev('voiceBusy()');
     { const p = { x: sp[0].x, y: body }; await c.down(p); await sleep(1200); await c.up(p); }
     await c.stage('PART2_SENSITIVITY', 3000);
-    note(await c.ev("GlobalState.userEQProfile.registerPeak.register === 'MID'"), `${tag}: ④ 몸을 꾹 → 고른 음역(B)으로 다음 단계 (안내 중: ${midGuide})`);
+    note(await c.ev("GlobalState.userEQProfile.registerPeak.register === 'HIGH'"), `${tag}: ④ 몸을 꾹 → 고른 음역(C)으로 다음 단계, 꾹은 고르기를 바꾸지 않음 (안내 중: ${midGuide})`);
     if (!touch) {
       await c.until("GlobalState.part2.phase === 'adjusting'", 30000); await c.drag(200, 0); await c.confirm();
       // 12/03: ⑥ 덜 돌리고 꾹 → 옅은 고리(대기), 돌린 뒤 꾹 → 빨간 고리가 차오름

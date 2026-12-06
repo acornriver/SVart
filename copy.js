@@ -103,10 +103,12 @@ const COPY = {
     'hint.listening': '잘 들어보세요…',
     'hint.analysis': '음악 들으러 가기 →',
     'music.send': '청감 타워로 보내고 QR 받기 →',
-    'music.sendNote': '작가 세 곡을 다 들으면 자동으로 이동해요',
+    'music.sendNote': '작가 세 곡을 다 들으면 청감 타워로 갈지 물어봐요',
     'music.preview': '작가 세 곡을 끝까지 차례로 들어보세요',
     'music.artistTrack': '작가 곡',
-    'music.towerPrompt': '내 귀에 맞춘 음악, 충분히 들어보셨나요?\n저를 오른쪽으로 쭉 밀면 청감 타워로 가요!', // m9-8 녹음과 같은 문장·줄바꿈 (11/22 차민휘 님 전달)
+    'music.towerPrompt': '청감 타워로 갈까요?', // 12/06 작가 요청: 작가 세 곡 뒤 선택지 (예전 m9-8 문장 전체)
+    'music.choiceSend': '청감 타워로 보내기 →',
+    'music.choiceStay': '계속 음악 감상하기',
     'music.towerArrow': '청감 타워로 보내기',
     'result.compare': '비교하며 듣기',
     'hint.result1': '슬라이더로 원래 소리와 내 귀 소리를 비교해보세요',
@@ -183,10 +185,12 @@ const COPY = {
     'hint.listening': 'Listen…',
     'hint.analysis': 'Listen to music →',
     'music.send': 'Send to the Hearing Tower and get the QR →',
-    'music.sendNote': 'This happens on its own after the three artist tracks',
+    'music.sendNote': "After the three artist tracks, we'll ask about the Hearing Tower",
     'music.preview': 'Listen to the three artist tracks, one after another',
     'music.artistTrack': 'Artist track',
-    'music.towerPrompt': 'Have you had a good listen to the music tuned to your ears?\nSlide me to the right to go to the Hearing Tower!',
+    'music.towerPrompt': 'Shall we go to the Hearing Tower?',
+    'music.choiceSend': 'Send to the Hearing Tower →',
+    'music.choiceStay': 'Keep listening',
     'music.towerArrow': 'Send to the Hearing Tower',
     'result.compare': 'Compare',
     'hint.result1': 'Slide to compare the original sound and your ear',
@@ -258,7 +262,7 @@ function currentLang() {
  */
 const TOWER_CREDITS = {
   ko: {
-    work: '모든 귀는 [....] 이다.',
+    work: '모든 귀는 [...] 이다.', // 12/06 작가 요청: 점 세 개
     artist: '원우리 WONWOORI',
     caption: '<모든 귀는 […] 이다>, 2026, 사운드 설치(음악, 청각 검사 알고리즘, 사운드 베리에이터, 개인화된 헤드폰, 태블릿, 실시간 데이터로 구현한 청감 클라우드), 가변 크기. 서울시립 북서울미술관 제작지원.',
     staff: [['프로그래밍', '차민휘'], ['음향 연구', '윤희언'], ['인터렉션 디자인', '강민혁']],

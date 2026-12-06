@@ -28,7 +28,7 @@ const TOUR_FADE = 1.2;          // 장소 사이 소리 크로스페이드 (초)
 const SEND_WALK_MS = 4200;      // 보내기: 화면 밖으로 기어 나가는 시간
 const SEND_HOLD_MS = 300000;    // QR·크레딧은 5분 뒤 자동 복귀 (12/02 작가 요청: QR 찍을 시간 넉넉히. 예전 1분)
 const TOWER_CARD_GUARD_MS = 1500; // QR 화면이 뜨자마자 잘못 눌러 넘어가지 않게 기다리는 시간
-// 작가 곡 3개(TOUR_REQUIRED)의 실제 재생이 모두 끝나면 QR·크레딧으로 이동합니다 (12/03, 예전 6곡).
+// 작가 곡 3개(TOUR_REQUIRED)의 실제 재생이 모두 끝나면 '청감 타워로 갈까요?' 선택지를 띄웁니다 (12/06. 12/03~12/05엔 바로 QR·크레딧, 그 전엔 6곡).
 const TOWER_FALLBACK_MS = 60000;
 
 /* ---------- 원우리 곡: ⑥ 편한 자리 방향으로 곡의 정면을 돌림 (12/01, 작가·희언님 렌더) ----------
@@ -125,6 +125,8 @@ let sendTimers = [];
 
 // 자동 보내기 전에 끝까지 들어야 하는 곡: 작가 곡 세 개(윗줄). 북서울 소리 세 개는 골라 들을 수 있지만 순서에 넣지 않음 (12/03 사용자 지시. 예전 12/02엔 여섯 곡 모두)
 const TOUR_REQUIRED = TOUR_PLACES.map((p, i) => (p.labelKey.startsWith('artist.') ? i : -1)).filter((i) => i >= 0);
+// 작가 세 곡을 다 들으면 '청감 타워로 갈까요?' 선택지(보내기 / 계속 감상). 1분 안에 아무도 안 누르면 보내기 (12/06 작가 요청, 1분은 사용자 선택)
+const TOUR_CHOICE_MS = 60000;
 function tourAllDone() {
   const done = tourState().completed || [];
   return TOUR_REQUIRED.every((i) => done.includes(i));
@@ -151,6 +153,8 @@ function startTour() {
   tour.completed = [];
   tour.listenAt = millis();
   tour.towerReady = false;
+  tour.choiceAt = null;
+  tour.freePlay = false; // '계속 감상'을 고른 뒤엔 여섯 소리를 차례로 돎
   hideTowerCard();
   enterPlace();
 }
@@ -182,11 +186,20 @@ function selectTourPlace(index) {
 function updateTour() {
   const tour = tourState();
   if (tour.sendAt !== null) return;
-  if (tourAllDone()) {
-    if (!voiceBusy()) sendToTower();
-    return;
-  }
+  // 예전(12/03~12/05)엔 세 곡을 다 들으면 바로 보냈음. 이제는 선택지를 띄우고 음악은 계속 (12/06 작가 요청)
+  if (tour.choiceAt !== null && millis() - tour.choiceAt > TOUR_CHOICE_MS) { sendToTower(); return; }
   ensureTourAudio();
+}
+
+// 선택지 '계속 음악 감상하기': 선택지를 닫고 여섯 소리를 차례로 계속 들음. 작가 세 곡을 다시 다 들으면 선택지가 또 뜸
+function keepListening() {
+  const tour = tourState();
+  if (tour.sendAt !== null) return;
+  tour.towerReady = false;
+  tour.choiceAt = null;
+  tour.completed = [];
+  tour.freePlay = true;
+  hushVoice();
 }
 
 // Native playback uses the decoded recordings and the existing EQ/level calibration.
@@ -237,7 +250,7 @@ function applyTourMix() {
 }
 function ensureTourAudio() {
   const tour = tourState();
-  if (tour.sendAt !== null || tourAllDone()) return;
+  if (tour.sendAt !== null) return;
   if (tourAudio && !tourAudio.ended) return;
   const sample = sampleSources[tourPlace().key];
   if (!sample || !sample.buffer || !Number.isFinite(sampleLevels[tourPlace().key])) return;
@@ -267,9 +280,14 @@ function ensureTourAudio() {
     if (tourElapsed() < playback.duration - .05) { playback.offset = tourElapsed(); playback.ended = true; return; }
     if (!tour.completed.includes(tour.index)) tour.completed.push(tour.index);
     stopTourAudio();
-    if (tourAllDone()) { tour.towerReady = true; return; }
-    // 다음 = 지금 곡 뒤에서 아직 안 들은 작가 곡 (북서울 소리를 고른 뒤에도 작가 곡으로 돌아감)
-    do { tour.index = (tour.index + 1) % TOUR_PLACES.length; } while (!TOUR_REQUIRED.includes(tour.index) || tour.completed.includes(tour.index));
+    if (!tour.towerReady && tourAllDone()) {
+      tour.towerReady = true;
+      tour.choiceAt = millis();
+      sayGuide(voicePlan('towerChoice'));
+    }
+    // 다음 곡: 선택지가 떠 있거나 '계속 감상' 뒤엔 여섯 소리를 차례로(환경음도), 그 전엔 아직 안 들은 작가 곡 (북서울 소리를 고른 뒤에도 작가 곡으로 돌아감)
+    if (tour.towerReady || tour.freePlay) tour.index = (tour.index + 1) % TOUR_PLACES.length;
+    else do { tour.index = (tour.index + 1) % TOUR_PLACES.length; } while (!TOUR_REQUIRED.includes(tour.index) || tour.completed.includes(tour.index));
     enterPlace();
   };
   const at = Math.min(offset, Math.max(0, playback.duration - .001)), when = context.currentTime + .01;

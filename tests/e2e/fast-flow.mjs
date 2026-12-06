@@ -259,8 +259,14 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   await ev(`hushVoice(); GlobalState.tour.completed=[];
     TOUR_PLACES.forEach(p => { sampleSources[p.key].buffer = getAudioContext().createBuffer(1,22050,44100); });
     selectTourPlace(0);`);
-  await until('GlobalState.tour.sendAt !== null', 15000);
-  await check('[0,1,2].every(i => GlobalState.tour.completed.includes(i)) && GlobalState.tour.completed.length === 3', 'The three artist tracks (only) must finish before sending');
+  // 12/06: the three artist tracks end in a choice (send / keep listening) while the music keeps going
+  await until('towerPromptOn() && !musicChoice.hidden', 15000);
+  await check('[0,1,2].every(i => GlobalState.tour.completed.includes(i)) && GlobalState.tour.completed.length === 3 && GlobalState.tour.sendAt === null', 'The three artist tracks (only) must finish before the choice');
+  await check('musicSend.hidden && musicChoice.querySelector(".send").textContent === t("music.choiceSend") && musicChoice.querySelector(".stay").textContent === t("music.choiceStay")', 'Choice buttons not shown');
+  await sleep(300); await shot('fast-10b-choice');
+  await check('GlobalState.tour.index === 3 || GlobalState.tour.completed.includes(3)', 'Music must keep playing (next sound) while the choice is open');
+  await tap(await ev(`(() => { const r = musicChoice.querySelector('.send').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`));
+  await until('GlobalState.tour.sendAt !== null', 5000);
   await until('sendPortal() && sendPortal().open > 0.9'); await shot('fast-11-portal');
   await until('sendPortal() && sendPortal().swallow > 0.5');
   await check('Math.abs(lastShape.cx - sendPortal().x) < cur.R0 * 2', 'Snail did not reach the portal');

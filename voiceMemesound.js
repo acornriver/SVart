@@ -38,6 +38,7 @@ const MEME_VOICE_COPY = {
   "m9-6": "당신의 청감은 이런 특징이 있어요.",
   "m9-7": "이제 음악을 들으러 가볼까요?",
   "m9-8": "내 귀에 맞춘 음악, 충분히 들어보셨나요?\n저를 오른쪽으로 쭉 밀면 청감 타워로 가요!",
+  "m9-8a": "내 귀에 맞춘 음악, 충분히 들어보셨나요?", // 12/06 m9-8 앞 문장을 잘라 씀(−27 LUFS)
   "m9-a00": "당신은…!", // 12/04 동물 제목 앞에 한 박자 쉬고 (한국어만, 원본 source/voice/memesound/update-2026-12-04)
   "m9-a01": "박쥐 달팽이예요!",
   "m9-a02": "공작 달팽이예요!",
@@ -85,6 +86,7 @@ const MEME_VOICE_COPY_EN = {
   "m9-6": "Here’s what makes your hearing yours.",
   "m9-7": "Shall we listen to some music now?",
   "m9-8": "Have you had a good listen to the music tuned to your ears?\nSlide me to the right to go to the Hearing Tower!",
+  "m9-8a": "Have you had a good listen to the music tuned to your ears?", // 12/06 m9-8 first sentence only
   "m9-a01": "You're a Bat Snail!",
   "m9-a02": "You're a Peacock Snail!",
   "m9-a03": "You're a Hippo Snail!",
@@ -239,6 +241,7 @@ const VOICE_PLANS = {
   "resultList": { "ko": [], "en": [] },
   "resultReady": { "ko": ["m9-7"], "en": ["m9-7"] },
   "towerReady": { "ko": ["m9-8"], "en": ["m9-8"] },
+  "towerChoice": { "ko": ["m9-8a"], "en": ["m9-8a"] }, // 12/06 m9-8의 앞 문장만(뒤 '오른쪽으로 밀면'은 두 버튼과 안 맞음, 사용자 선택)
   "music": {
     "ko": [
       "m9-3"
