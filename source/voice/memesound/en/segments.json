@@ -442,6 +442,20 @@
       "update": "2026-11-22: tower prompt after the chosen track plays through (recorded after seeing the arrow screen)."
     },
     {
+      "id": "m9-8a",
+      "text": "Have you had a good listen to the music tuned to your ears?",
+      "parts": [
+        {
+          "source": "../update-2026-11-22/e_10_01.mp3",
+          "start": 0,
+          "end": 2.87,
+          "gainDb": -13.8
+        }
+      ],
+      "outputGainDb": 3.4,
+      "update": "2026-12-06: first sentence of m9-8 for the send/keep-listening choice after three artist tracks (70 ms fade out)."
+    },
+    {
       "id": "m9-a01",
       "text": "You're a Bat Snail!",
       "parts": [

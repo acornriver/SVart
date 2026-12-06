@@ -442,6 +442,20 @@
       "update": "2026-11-22: tower prompt after the chosen track plays through (recorded after seeing the arrow screen)."
     },
     {
+      "id": "m9-8a",
+      "text": "내 귀에 맞춘 음악, 충분히 들어보셨나요?",
+      "parts": [
+        {
+          "source": "update-2026-11-22/k_10_01.mp3",
+          "start": 0,
+          "end": 2.54,
+          "gainDb": -10.5
+        }
+      ],
+      "outputGainDb": 3.4,
+      "update": "2026-12-06: first sentence of m9-8 for the send/keep-listening choice after three artist tracks (70 ms fade out)."
+    },
+    {
       "id": "m9-a00",
       "text": "당신은…!",
       "parts": [

@@ -461,7 +461,12 @@ function restartFlow() {
   gs.part1.isBypassed = false;
   gs.part1.eqMix = 1;
   gs.part1.stepIndex = 0;
+  gs.part1.hasMoved = false;
+  gs.part1.overshoot = 0;
+  gs.part1.lastDragAt = -1e9;
+  gs.part1.lastDragDir = 0;
   gs.userName = '';
+  if (typeof pointerCancel === 'function') pointerCancel();
 
   hushVoice();
   unlockInput(0);

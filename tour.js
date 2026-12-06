@@ -367,8 +367,13 @@ function stopTour() {
   sendTimers.forEach(clearTimeout);
   sendTimers = [];
   stopTourAudio();
-  tourState().sendAt = null;
-  tourState().earId = null;
+  const tour = tourState();
+  tour.sendAt = null;
+  tour.earId = null;
+  tour.towerReady = false;
+  tour.choiceAt = null;
+  tour.freePlay = false;
+  tour.completed = [];
   hideTowerCard(); // 다음 관람객에게 앞사람 QR이 남지 않게
   showBackdrop(null);
 }

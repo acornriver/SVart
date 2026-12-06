@@ -106,7 +106,7 @@
     /* 보낸 뒤 QR · 크레딧 화면 (visuals.js의 towerCard). 11/15 자간·글자 정리: 왼쪽은 QR 안내, 오른쪽은 얇은 선으로 나눈 크레딧 */
     .tower-card { position: fixed; inset: 0; z-index: 4; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
       align-items: center; gap: clamp(28px, 5vw, 80px); padding: clamp(24px, 5vh, 56px) clamp(32px, 6vw, 96px);
-      background: #000; color: #f5f5f0; font-family: 'Noto Sans KR', sans-serif; cursor: pointer;
+      background: #000; color: #f5f5f0; font-family: 'Noto Sans KR', sans-serif;
       word-break: keep-all; overflow-wrap: break-word; animation: tower-bg .45s ease both; }
     .tower-card > * { animation: tower-in .6s ease .25s both; }
     .tower-card[hidden] { display: none; }
@@ -120,7 +120,9 @@
     .tower-qr[hidden] { display: none; }
     .tower-qr img, .tower-qr canvas { width: 100%; height: auto; image-rendering: pixelated; }
     .tower-lead { max-width: 16em; font-size: clamp(16px, 1.8vw, 20px); font-weight: 700; line-height: 1.55; letter-spacing: -.01em; color: #ff3b1f; text-wrap: balance; }
-    .tower-home { background:transparent; color:#bdbdb7; border:1px solid #666; border-radius:4px; padding:10px 16px; min-height:44px; font:400 14px "Noto Sans KR",sans-serif; cursor:pointer; }
+    .tower-home { background:transparent; color:#bdbdb7; border:1px solid #666; border-radius:4px; padding:10px 16px; min-height:44px; font:400 14px "Noto Sans KR",sans-serif; cursor:pointer; transition:color .15s ease, border-color .15s ease, opacity .15s ease; }
+    .tower-home:hover { color:#f5f5f0; border-color:#f5f5f0; }
+    .tower-home:active { opacity:.75; }
     .tower-home:focus-visible { outline:2px solid #ff3b1f; outline-offset:3px; }
     .tower-tap { font-size: clamp(12px, 1.2vw, 14px); letter-spacing: .02em; color: #80807c; }
     .tower-credits { max-width: 640px; font-size: clamp(12px, 1.25vw, 14px); line-height: 1.7; letter-spacing: -.005em; color: #bdbdb7; }
@@ -161,6 +163,7 @@
       font: 700 21px/1.4 'Noto Sans KR', sans-serif; text-decoration: underline; text-decoration-thickness: 2px;
       text-underline-offset: 7px; cursor: pointer; touch-action: manipulation; transition: color .15s ease; }
     .music-send button:hover { color: #ff3b1f; }
+    .music-send button:active { opacity: .75; }
     .music-send button:focus-visible { outline: 2px solid #ff3b1f; outline-offset: 4px; }
     /* 작가 세 곡 뒤 선택지 (12/06): 보내기(빨강 테두리) · 계속 감상(흰 글자) */
     .music-choice { position: fixed; z-index: 3; left: 50%; bottom: max(14px, 2.2vh); transform: translateX(-50%);

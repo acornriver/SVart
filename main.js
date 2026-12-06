@@ -156,6 +156,8 @@ function touchEnded(event) {
     ensureAudioRunning();
     return;
   }
+  // 두 번째 손가락·손바닥이 떨어질 때는 첫 손가락이 아직 닿아 있으므로 누르기를 끝내지 않음 (12/06 QC)
+  if (touches.length > 0 && pointer) { lastActivity = millis(); return false; }
   pointerUp();
   // iOS는 touchend 안에서만 오디오/영상 재개를 확실히 허용
   ensureAudioRunning();
@@ -366,7 +368,7 @@ function holdStage() {
 
 function updateHold() {
   if (pointer && portraitBlocked()) pointerCancel(); // 누르던 중에 세로로 돌리면 손가락을 놓은 것으로
-  if (pointer && !['voice', 'pet'].includes(pointer.mode) && inputLocked()) pointer = null; // 결과 달팽이 놀이는 안내를 방해하지 않음
+  if (pointer && !['voice', 'pet'].includes(pointer.mode) && inputLocked()) pointerCancel(); // 결과 달팽이 놀이는 안내를 방해하지 않음 (holdBypass·roll도 깔끔히 복구)
   // 안내가 끝나기 전부터 누르고 있던 손가락: 확정할 수 있게 된 순간부터 고리를 처음부터 채움 (끝나자마자 넘어가지 않게)
   if (pointer && pointer.mode === 'pending' && pointer.onSnail && !pointer.canHold && canHoldConfirm()) {
     pointer.canHold = true;

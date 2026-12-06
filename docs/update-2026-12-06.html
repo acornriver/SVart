@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>업데이트 · 2026-12-06 (QC·UX 다듬기)</title></head>
+<body style="font-family:Arial,'Noto Sans KR',sans-serif;font-size:11pt;line-height:1.55;max-width:900px;margin:32px auto;padding:0 16px">
+<h1>업데이트 · 2026-12-06 (QC·UX 다듬기)</h1>
+<p>12/06 작가 피드백 반영 이후 전체 자동 QC·스크린샷 점검을 돌려 발견한 6건의 QC·UX 항목을 다듬었습니다. 전시 아이패드 주소(https://acornriver.github.io/SVart/)에 반영되어 있으니 <b>아이패드에서 새로고침</b>하면 적용됩니다.</p>
+
+<h2>QC 수정</h2>
+<table style="border-collapse:collapse;width:100%">
+<tr><th style="border:1px solid #999;padding:5px 8px;background:#e8eaed;text-align:left">항목</th><th style="border:1px solid #999;padding:5px 8px;background:#e8eaed;text-align:left">전</th><th style="border:1px solid #999;padding:5px 8px;background:#e8eaed;text-align:left">후</th></tr>
+<tr><td style="border:1px solid #999;padding:5px 8px">음성 매니페스트 검증 (<code>m9-8a</code>)</td><td style="border:1px solid #999;padding:5px 8px">12/06 추가된 선택지 안내 <code>m9-8a.mp3</code>가 <code>segments.json</code>에 없어 검증 스크립트 실패</td><td style="border:1px solid #999;padding:5px 8px">한/영 <code>segments.json</code>에 <code>m9-8a</code> 등록. 한 45개·영 44개 전체 클립 길이·−27 LUFS·트루피크 검증 통과</td></tr>
+<tr><td style="border:1px solid #999;padding:5px 8px">멀티터치 떼기·입력 잠금 복구</td><td style="border:1px solid #999;padding:5px 8px">한 손가락으로 꾹 누르거나 쓰는 중 다른 손가락/손바닥이 떨어지면 조작이 조기 종료. 입력 잠금 시 <code>holdBypass</code>·<code>roll</code>이 정리되지 않음</td><td style="border:1px solid #999;padding:5px 8px">남은 손가락이 있으면 누르기 유지, 모든 손가락이 떨어질 때만 종료. 입력 잠금 시 <code>pointerCancel()</code>로 상태 깔끔히 복구</td></tr>
+<tr><td style="border:1px solid #999;padding:5px 8px">관람객 초기화 상태 정리</td><td style="border:1px solid #999;padding:5px 8px"><code>stopTour()</code>·<code>restartFlow()</code> 시 일부 감상/조절 상태와 포인터가 다음 단계 시작 전까지 남음</td><td style="border:1px solid #999;padding:5px 8px">초기화 시 <code>towerReady</code>·<code>choiceAt</code>·<code>freePlay</code>·<code>completed</code> 및 <code>hasMoved</code>·<code>overshoot</code>·포인터를 즉시 정리</td></tr>
+</table>
+
+<h2>UX 다듬기</h2>
+<table style="border-collapse:collapse;width:100%">
+<tr><th style="border:1px solid #999;padding:5px 8px;background:#e8eaed;text-align:left">항목</th><th style="border:1px solid #999;padding:5px 8px;background:#e8eaed;text-align:left">전</th><th style="border:1px solid #999;padding:5px 8px;background:#e8eaed;text-align:left">후</th></tr>
+<tr><td style="border:1px solid #999;padding:5px 8px">감상 화면 1024×704 여백·정렬</td><td style="border:1px solid #999;padding:5px 8px">주소창이 보이는 높이(704px)에서 진행 표시와 ‘원래 소리’ 사이가 약 6px로 붙고, 북서울 소리 선택 시 진행 막대 앞 빈 공간이 넓었으며 슬라이더 좌우 끝이 곡 버튼과 어긋남</td><td style="border:1px solid #999;padding:5px 8px">곡 버튼 위치를 살짝 올려 약 22px 여백 확보. 진행 막대 시작을 시간 텍스트 너비에 맞추고, 곡 버튼·진행 막대·EQ 슬라이더 좌우 끝을 하나로 정렬</td></tr>
+<tr><td style="border:1px solid #999;padding:5px 8px">분석 화면 1024×704 줄바꿈 겹침 방지</td><td style="border:1px solid #999;padding:5px 8px">14kHz 이상(나이 표현 포함) 등으로 항목이 두 줄로 접히면 빨간 행동 한 줄이 아래 ‘음악 들으러 가기 →’ 버튼과 겹칠 수 있음</td><td style="border:1px solid #999;padding:5px 8px">넘칠 때만 여백·글자 크기를 자동으로 미세 조정해 항상 깔끔히 분리(일반 1024×768 배치는 그대로)</td></tr>
+<tr><td style="border:1px solid #999;padding:5px 8px">QR·감상 하단 버튼 피드백</td><td style="border:1px solid #999;padding:5px 8px">배경 클릭이 없는 QR 화면 전체에 손가락 커서 표시, ‘처음으로’·‘QR 받기’ 버튼에 눌림 피드백 없음</td><td style="border:1px solid #999;padding:5px 8px">QR 배경 커서 제거, ‘처음으로’·‘QR 받기’ 버튼에 호버·눌림 피드백 추가</td></tr>
+</table>
+
+<h2>검증 결과</h2>
+<ul>
+<li><b>단위·자산</b>: 청감 코드 왕복 4,860건, 코드 발음 계획 1,176,120건·50파일, 결과 문구 4,672건, 음성 클립 한 45개·영 44개(−27 LUFS·트루피크), 타워 공통 모듈 동기화 일치.</li>
+<li><b>헤드리스 크롬 E2E·QC</b>: 한/영 빠른 flow, <code>stall.mjs</code>, <code>continuous-guides.mjs</code>(실제 5분 QR 복귀 포함), <code>edge.mjs</code> 12개 모드 전체, <code>touch.mjs</code> 한/영(멀티터치·<code>touchcancel</code>), <code>soak.mjs 4</code>(4명 연속 메모리·오디오 노드·DOM 누수 없음) 모두 <code>errors: none</code> 통과. 1024×768·1024×704 스크린샷 육안 확인.</li>
+<li><b>실기기 미확인</b>: 실제 아이패드 미니 5 사파리 터치감 및 블루투스 헤드폰 청취는 전시장 실기기에서 확인이 필요합니다.</li>
+</ul>
+</body></html>

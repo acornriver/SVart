@@ -601,7 +601,7 @@ function calculateUILayout(stage = window.GlobalState.currentStage) {
 /* ---------- 터치 판정 (main.js가 씀) ---------- */
 
 // 감상 화면: 여섯 소리 선택 버튼. 3칸 × 2줄 (윗줄 = 작가 곡, 아랫줄 = 북서울 소리). 수치는 Claude가 정함
-const TRACK_GRID = { cols: 3, gap: 14, rowGap: 8, yLow: 0.5, yTall: 0.58 }; // yLow: 아이패드 미니 5 가로(768 · 주소창이 보이면 704)에서 슬라이더와 겹치지 않는 자리
+const TRACK_GRID = { cols: 3, gap: 14, rowGap: 8, yLow: 0.475, yTall: 0.58 }; // yLow: 아이패드 미니 5 가로(768 · 주소창이 보이면 704)에서 진행 막대·슬라이더와 여유 있게 떨어지는 자리 (12/06)
 function resultTrackBoxes(L = calculateUILayout()) {
   const { cols, gap, rowGap } = TRACK_GRID;
   const totalW = min(width - L.m * 2, 960);
@@ -619,9 +619,9 @@ function hitResultTrack(px, py) {
   return hit ? hit.index : -1;
 }
 
-// 결과 화면: 원래 소리(0) ↔ 내 귀 EQ(1) 슬라이더 영역
+// 결과 화면: 원래 소리(0) ↔ 내 귀 EQ(1) 슬라이더 영역 (곡 버튼 그리드와 좌우 끝을 맞춤)
 function resultEqSliderBox(L = calculateUILayout()) {
-  const w = min(width - L.m * 2, 900);
+  const w = min(width - L.m * 2, 960);
   return { x0: width / 2 - w / 2, x1: width / 2 + w / 2, y: height * (height < 850 ? 0.79 : 0.83) };
 }
 
@@ -1941,12 +1941,14 @@ function drawResultControls(L, a) {
   const clock = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
   const boxes = resultTrackBoxes(L);
   const lastBox = boxes[boxes.length - 1];
-  const progressY = lastBox.y + lastBox.h + 13;
+  const leftX = boxes[0].x, rightX = boxes[TRACK_GRID.cols - 1].x + boxes[TRACK_GRID.cols - 1].w;
+  const progressY = lastBox.y + lastBox.h + 16;
   // 진행 표시: 작가 곡이면 '작가 곡 n / 3', 북서울 소리면 시간만 (12/03 사용자 선택. 자동 보내기가 작가 세 곡 기준)
   const req = TOUR_REQUIRED.indexOf(selected);
   const trackNo = req >= 0 ? `${t('music.artistTrack')} ${req + 1} / ${TOUR_REQUIRED.length}  ·  ` : '';
-  label(`${trackNo}${clock(elapsed)} / ${clock(duration)}`, L.m, progressY, { size: 15, family: FONT.mono, a, align: LEFT });
-  const progressX = L.m + 330, progressW = Math.max(1, width - L.m - progressX);
+  const timeText = `${trackNo}${clock(elapsed)} / ${clock(duration)}`;
+  label(timeText, leftX, progressY, { size: 15, family: FONT.mono, a, align: LEFT });
+  const progressX = leftX + textW(timeText, 15, 400, FONT.mono) + 18, progressW = Math.max(1, rightX - progressX);
   push(); noStroke(); fill(...COLORS.line, a); rect(progressX, progressY - 1, progressW, 3);
   fill(...COLORS.accent, a); rect(progressX, progressY - 1, progressW * constrain(elapsed / Math.max(1, duration), 0, 1), 3); pop();
 
@@ -2051,12 +2053,28 @@ function drawAnalysis(L) {
   }
 
   // 항목: 가운데에 놓은 덩어리 안에서 왼쪽 맞춤, 앞에 빨간 네모 점
-  const size = height < 850 ? 21 : 24, lineH = size * 1.6, bullet = size * 1.1;
-  const maxW = min(width - L.m * 2, 980) - bullet;
-  const items = data.items.map((text) => wrapText(text, maxW, size, 500));
+  // 행동 한 줄 (11/22): 검사하는 동안의 시간·조작량으로 고른 한 줄. 이 화면에만 보이고 저장·전송하지 않음
+  const behaviour = getBehaviourLine(getBehaviourStats());
+  const actionTop = height - max(24, height * 0.05) - 70; // .analysis-next 위 경계
+  let size = height < 850 ? 21 : 24, lineK = 1.6, itemGap = 4, startGap = 46, behavGap = 12;
+  let bullet, maxW, items, totalH;
+  const measure = () => {
+    bullet = size * 1.1;
+    maxW = min(width - L.m * 2, 980) - bullet;
+    items = data.items.map((text) => wrapText(text, maxW, size, 500));
+    const rows = items.reduce((s, r) => s + r.length, 0);
+    totalH = rows * size * lineK + items.length * itemGap + (behaviour ? behavGap + size * 1.25 : 0);
+  };
+  measure();
+  // 주소창이 보이는 높이(704) 등에서 긴 항목이 두 줄로 접히면 아래 버튼과 겹치지 않게 여백·글자만 살짝 조임 (12/06 UX)
+  if (L.groundY + startGap + totalH > actionTop) {
+    startGap = 32; lineK = 1.44; itemGap = 2; behavGap = 8; measure();
+    while (size > 17 && L.groundY + startGap + totalH > actionTop) { size -= 1; measure(); }
+  }
+  const lineH = size * lineK;
   const blockW = Math.max(...items.flat().map((row) => textW(row, size, 500)));
   const x = width / 2 - (blockW + bullet) / 2;
-  let y = L.groundY + 46;
+  let y = L.groundY + startGap;
   items.forEach((rows, i) => {
     const a = shown(ANALYSIS.firstMs + i * ANALYSIS.stepMs);
     const dy = (1 - a) * 10;
@@ -2064,13 +2082,11 @@ function drawAnalysis(L) {
     fill(COLORS.accent[0], COLORS.accent[1], COLORS.accent[2], 255 * a);
     rect(x, y + dy + size * 0.38, size * 0.34, size * 0.34);
     rows.forEach((row) => { label(row, x + bullet, y + dy, { size, weight: 500, a: 255 * a, valign: TOP }); y += lineH; });
-    y += 4;
+    y += itemGap;
   });
-  // 행동 한 줄 (11/22): 검사하는 동안의 시간·조작량으로 고른 한 줄. 이 화면에만 보이고 저장·전송하지 않음
-  const behaviour = getBehaviourLine(getBehaviourStats());
   if (behaviour) {
     const a = shown(ANALYSIS.firstMs + items.length * ANALYSIS.stepMs);
-    label(behaviour.text, width / 2, y + 12 + (1 - a) * 10, { size: size * 0.92, weight: 700, c: COLORS.accent, a: 255 * a, align: CENTER, valign: TOP });
+    label(behaviour.text, width / 2, y + behavGap + (1 - a) * 10, { size: size * 0.92, weight: 700, c: COLORS.accent, a: 255 * a, align: CENTER, valign: TOP });
   }
   // 이동 안내는 실제 클릭 가능한 DOM 텍스트로 표시.
   if (said) drawHints(L, [said]);
