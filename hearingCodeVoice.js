@@ -66,11 +66,9 @@ const HearingCodeVoice = (() => {
     active = null;
     clearTimeout(request.timer);
     clearInterval(request.languageTimer);
-    for (const source of request.sources) {
-      source.onended = null;
-      try { source.stop(); } catch (error) { /* Already ended. */ }
-      source.disconnect();
-    }
+    for (const source of request.sources) source.onended = null;
+    if (request.level) AudioMix.fadeStop(request.level, request.sources);
+    else request.sources.forEach(source => { try { source.stop(); source.disconnect(); } catch (error) { /* Already ended. */ } });
     setVoiceDuck(false);
     request.resolve(completed);
   }
@@ -89,7 +87,9 @@ const HearingCodeVoice = (() => {
       }
       const context = getAudioContext();
       let cursor = context.currentTime + .03;
-      const bus = getVoiceBus();
+      const bus = context.createGain(); // 이 읽기만 지나는 길: 중간에 끊을 때 짧게 줄임 (12/06 틱 소리 방지)
+      bus.connect(getVoiceBus());
+      request.level = bus;
       applyVoiceGain();
       setVoiceDuck(window.GlobalState.voiceOn);
       units.forEach((unit, index) => {

@@ -391,8 +391,7 @@ const IntroSequence = (() => {
       previous.nodes.forEach(node => node.disconnect());
       previous.gain.disconnect();
     };
-    if (fade) setTimeout(dispose, fade * 1000);
-    else dispose();
+    setTimeout(dispose, Math.max(fade, .08) * 1000); // 바로 끊어도 위 감쇠(약 15 ms) 뒤에 멈춤 (12/06 틱 소리 방지)
   }
 
   function tonePluck(freq, at, dur, gain, pan, type) {
@@ -411,7 +410,7 @@ const IntroSequence = (() => {
 
   function cue(name) {
     if (!audio || !CFG.SOUND) return;
-    const now = actx.currentTime;
+    const now = actx.currentTime + 0.02; // 잡음 버퍼를 만드는 사이 시각이 지나 늦게 시작하지 않게 살짝 앞을 비움 (12/06)
     if (name === 'helix') {
       // 구슬이 하나씩 켜지는 반짝임: 좌우로 번갈아 올라가는 음
       [659.3, 784, 880, 987.8, 1174.7, 1318.5, 1568].forEach((f, i) => tonePluck(f, now + i * 0.14, 0.7, 0.05, i % 2 ? 0.6 : -0.6));

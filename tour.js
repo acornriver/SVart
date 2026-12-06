@@ -217,8 +217,9 @@ function stopTourAudio() {
   previous.source.onended = null;
   const now = getAudioContext().currentTime;
   const all = previous.layers || [previous];
-  all.forEach((l) => { l.gain.gain.setTargetAtTime(0, now, .005); try { l.source.stop(now + .02); } catch {} });
-  setTimeout(() => all.forEach((l) => { l.source.disconnect(); l.gain.disconnect(); }), 30);
+  // 곡을 바꿀 때 4τ(+20 ms)에서 멈추면 약 −35 dB가 남아 큰 곡에서 틱이 들릴 수 있어 10τ(+50 ms)에서 멈춤 (12/06)
+  all.forEach((l) => { l.gain.gain.cancelScheduledValues(now); l.gain.gain.setTargetAtTime(0, now, .005); try { l.source.stop(now + .05); } catch {} });
+  setTimeout(() => all.forEach((l) => { l.source.disconnect(); l.gain.disconnect(); }), 120);
 }
 
 // 원우리 곡: 슬라이더 '원래 소리' 쪽은 ⑥과 상관없이 정면 원본(az000), '내 귀' 쪽은 ⑥ 방향 파일 (12/02 작가 확정).

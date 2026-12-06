@@ -53,5 +53,20 @@ window.AudioMix = (() => {
     if (introductory && !includeVolumeChoice) return 1;
     return Math.max(0, Math.min(1, state.userEQProfile.masterVolume));
   }
-  return { settings, createGraph, bus, graph, status, participantGain };
+  // 울리는 중인 소리를 끊을 때 곧바로 stop()하면 파형이 중간에서 0으로 떨어져 '틱' 소리가 남(12/06 작가 제보 클릭 잡음).
+  // gain을 짧게(기본 약 40 ms) 내린 뒤 멈추고 끊음. sources는 AudioScheduledSourceNode, gain은 그 소리만 지나는 GainNode
+  const FADE_STOP_SEC = .04;
+  function fadeStop(gain, sources = [], { sec = FADE_STOP_SEC, nodes = [] } = {}) {
+    const ctx = gain?.context || sources[0]?.context;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (gain) {
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0, now + sec);
+    }
+    sources.forEach(src => { try { src.onended = null; src.stop(now + sec + .01); } catch (e) { /* 이미 멈춤 */ } });
+    setTimeout(() => [...sources, ...nodes, gain].forEach(n => { try { n && n.disconnect(); } catch (e) { /* 이미 끊김 */ } }), (sec + .1) * 1000);
+  }
+  return { settings, createGraph, bus, graph, status, participantGain, fadeStop };
 })();

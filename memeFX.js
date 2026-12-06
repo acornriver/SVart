@@ -68,9 +68,8 @@ window.MemeFX = (() => {
   }
   function dispose(current) {
     clearTimeout(current.timer); current.beatTimers.forEach(clearTimeout);
-    current.sources.forEach(src => { try { src.stop(); src.disconnect(); } catch {} });
-    current.levels.forEach(node => { try { node.disconnect(); } catch {} });
-    try { current.gain?.disconnect(); } catch {}
+    // 효과음이 울리는 중에 끊겨도 틱 소리가 안 나게 짧게 줄인 뒤 멈춤 (12/06)
+    if (current.gain) AudioMix.fadeStop(current.gain, current.sources, { nodes: current.levels });
   }
   function stop() {
     clearPicture();
@@ -80,7 +79,7 @@ window.MemeFX = (() => {
   }
   function cancel() {
     epoch++; transitioning = false; stop();
-    oneShots.forEach(shot => { try { shot.src.stop(); shot.gain.disconnect(); } catch {} });
+    oneShots.forEach(shot => AudioMix.fadeStop(shot.gain, [shot.src]));
     oneShots.clear();
   }
   function updateGain() {

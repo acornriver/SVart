@@ -640,6 +640,14 @@ function getBehaviourStats() {
   };
 }
 
+// p5.Filter.gain()은 값을 먼저 그 자리에서 바꿈(biquad.gain.value = …). 쓸기·비교 슬라이더·'원래 소리' 누르기마다
+// EQ가 계단처럼 튀어(예: +10 dB → 0 dB 한 번에) 큰 음악에서 틱·지지직이 날 수 있어 짧게 이어서 바꿈 (12/06, Claude가 정함)
+function smoothFilterGain(filter, db, tau = 0.012) {
+  const param = filter.biquad.gain, now = getAudioContext().currentTime;
+  param.cancelScheduledValues(now);
+  param.setTargetAtTime(db, now, tau);
+}
+
 /**
  * 5. EQ 적용 + 체감 음량 보정
  */
@@ -650,10 +658,10 @@ function applyEQ() {
     ? (typeof p1.eqMix === 'number' ? p1.eqMix : (p1.isBypassed ? 0 : 1))
     : (p1.isBypassed ? 0 : 1);
 
-  lowShelfFilter.gain(profile.lowShelf.gain * mix);
+  smoothFilterGain(lowShelfFilter, profile.lowShelf.gain * mix);
   peakFilter.freq(profile.registerPeak.freq);
-  peakFilter.gain(profile.registerPeak.gain * mix);
-  highShelfFilter.gain(profile.highShelf.gain * mix);
+  smoothFilterGain(peakFilter, profile.registerPeak.gain * mix);
+  smoothFilterGain(highShelfFilter, profile.highShelf.gain * mix);
 
   const spectrum = sourceSpectrum(activeSourceKey);
   // ② 꼬리(저음)를 조절하는 동안은 음량 보정을 쉼: 보정이 전체 크기를 반대로 움직여 고음이 줄었다 늘었다 하는 게 들림 (원우리 작가 지시 11/12).
@@ -932,19 +940,17 @@ function stopVoice() {
   if (!currentVoice) return;
   const voice = currentVoice;
   currentVoice = null;
-  const now = getAudioContext().currentTime;
-  voice.out.gain.cancelScheduledValues(now);
-  voice.out.gain.setValueAtTime(voice.out.gain.value, now);
-  voice.out.gain.linearRampToValueAtTime(0, now + 0.03);
-  setTimeout(() => disposeVoice(voice), 200);
+  // 예전엔 0.03초에 소리를 줄이고 0.2초 뒤에야 멈춰, 빨리 연타하면 소리 없는 멜로디가 수십 개 동시에 돌았음(12/06 계측 101개).
+  // 줄이기와 멈추기를 disposeVoice(약 0.04초 페이드 뒤 멈춤) 한 번으로
+  disposeVoice(voice);
 }
 
 function disposeVoice(voice) {
   if (voice.disposed) return;
   voice.disposed = true;
   if (currentVoice === voice) currentVoice = null;
-  voice.oscs.forEach((o) => { try { o.stop(); } catch (e) { /* 이미 멈춤 */ } });
-  [voice.out, ...voice.nodes].forEach((n) => { try { n.disconnect(); } catch (e) { /* 이미 끊김 */ } });
+  // 울리는 멜로디를 바로 stop()하면 틱 소리가 남(12/06 작가 제보: C 연타 클릭). 짧게 줄인 뒤 멈춤
+  AudioMix.fadeStop(voice.out, voice.oscs, { nodes: voice.nodes });
 }
 
 function loadRegisterCalibration() {

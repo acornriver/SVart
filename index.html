@@ -193,7 +193,33 @@
 
   <!-- p5.js 1.9.4 및 p5.sound (CDN에 의존하지 않게 lib/에 둠) -->
   <script src="./lib/p5.min.js"></script>
+  <script>
+    // p5.sound에 든 Tone.js가 쓰지 않는 AudioContext를 하나 더 만듦(12/06 확인: 실시간 컨텍스트 2개).
+    // 아이패드에서 소리 처리 스레드를 하나 더 쓰지 않게, p5.sound를 불러오는 동안 만들어지는 것을 모아 p5 것만 남기고 닫음
+    (() => {
+      const Native = window.AudioContext || window.webkitAudioContext;
+      if (!Native) return;
+      const made = window.__p5soundContexts = [];
+      function Collect(...args) { const ctx = new Native(...args); made.push(ctx); return ctx; }
+      Collect.prototype = Native.prototype;
+      window.__nativeAudioContext = Native;
+      window.AudioContext = Collect;
+      if (window.webkitAudioContext) window.webkitAudioContext = Collect;
+    })();
+  </script>
   <script src="./lib/p5.sound.min.js"></script>
+  <script>
+    (() => {
+      const Native = window.__nativeAudioContext;
+      if (!Native) return;
+      window.AudioContext = Native;
+      if (window.webkitAudioContext) window.webkitAudioContext = Native;
+      try {
+        const keep = p5.prototype.getAudioContext();
+        (window.__p5soundContexts || []).forEach(ctx => { if (ctx !== keep && ctx.state !== 'closed') ctx.close().catch(() => {}); });
+      } catch (e) { /* 닫지 못해도 동작은 그대로 */ }
+    })();
+  </script>
   <script src="./lib/qrcode.min.js"></script>
 
   <!-- Part 1 전용 모듈 스크립트 (GitHub Pages 상대 경로 './' 사용) -->

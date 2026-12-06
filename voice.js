@@ -129,7 +129,9 @@ function nextVoiceLine(run) {
     const ctx = getAudioContext();
     voiceSrc = ctx.createBufferSource();
     voiceSrc.buffer = clip;
-    voiceSrc.connect(getVoiceBus());
+    voiceLevel = ctx.createGain(); // 줄마다 따로: 중간에 끊을 때 이 줄만 짧게 줄임 (12/06)
+    voiceSrc.connect(voiceLevel);
+    voiceLevel.connect(getVoiceBus());
     voiceSrc.start();
   }
   setVoiceDuck(!!clip && window.GlobalState.voiceOn); // 재녹음 전이라 자막만 나오는 줄에서는 비트를 줄이지 않음
@@ -137,10 +139,12 @@ function nextVoiceLine(run) {
   voiceTimer = setTimeout(() => nextVoiceLine(run), ms + VOICE_GAP_MS);
 }
 
+let voiceLevel = null;
 function stopVoiceSource() {
   if (!voiceSrc) return;
-  try { voiceSrc.stop(); voiceSrc.disconnect(); } catch (e) { /* 이미 멈춤 */ }
+  AudioMix.fadeStop(voiceLevel, [voiceSrc]); // 말하는 중에 끊어도 틱 소리가 안 나게 (12/06)
   voiceSrc = null;
+  voiceLevel = null;
 }
 
 // 안내를 바로 끊음 (단계 이동·관람객 초기화 때)

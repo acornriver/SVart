@@ -7,7 +7,7 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync, rmSync } from 'node
 const REPO = new URL('../../..', import.meta.url).pathname.replace(/\/$/, '');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function launch(out, { w = 1024, h = 768, touch = false, url = 'http://localhost:8765/index.html', lang = 'ko', fast = true } = {}) {
+export async function launch(out, { w = 1024, h = 768, touch = false, url = 'http://localhost:8765/index.html', lang = 'ko', fast = true, preload = '' } = {}) {
   rmSync(out + '/profile', { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   const portFile = `${out}/profile/DevToolsActivePort`;
@@ -48,7 +48,9 @@ export async function launch(out, { w = 1024, h = 768, touch = false, url = 'htt
   const send = (method, params = {}) => new Promise(r => { const i = ++id; pending[i] = r; ws.send(JSON.stringify({ id: i, method, params })); });
   const ev = async (expr) => { const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true }); if (r.result?.exceptionDetails) throw new Error('eval failed: ' + expr.slice(0, 120) + ' → ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text)); return r.result?.result?.value; };
   const shot = async (name) => { const r = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(`${out}/${name}.png`, Buffer.from(r.result.data, 'base64')); };
-  await send('Runtime.enable'); await send('Page.enable'); await send('WebAudio.enable'); await send('Network.enable');
+  await send('Runtime.enable'); await send('Page.enable');
+  await send('WebAudio.enable'); await send('Network.enable');
+  if (preload) await send('Page.addScriptToEvaluateOnNewDocument', { source: preload }); // 계측 스크립트(페이지 스크립트보다 먼저)
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: touch });
   if (touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await send('Network.setCacheDisabled', { cacheDisabled: true });
