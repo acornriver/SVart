@@ -62,7 +62,7 @@ window.GlobalState = {
     listenAt: -1e9,        // 곡 버튼을 눌러 달팽이가 귀 기울여 듣기 시작한 시각(millis)
     pinned: false,         // 곡 버튼을 눌렀으면 그 곡에 고정 (자동으로 넘어가지 않음)
     towerReady: false,     // 작가 세 곡을 다 들어 '청감 타워로 갈까요?' 선택지를 띄웠는지 (tour.js)
-    choiceAt: null,        // 선택지를 띄운 시각(millis). 1분 동안 답이 없으면 보내기
+    choiceAt: null,        // 선택지를 띄운 시각(millis). 띄워져 있는지만 봄: 버튼을 눌러야 보냄 (12/07, 예전엔 1분 무응답이면 보내기)
     freePlay: false,       // '계속 음악 감상하기'를 고른 뒤: 여섯 소리를 차례로
   },
 

@@ -100,7 +100,7 @@ if (mode === 'wonwoori') {
     console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
   }
 } else if (mode === 'volume') {
-  // 12/07 (2차) 사용자 결정: ①에서 고른 크기는 ① 조절 중에만, ②~⑧은 고정 −20 dB. 감상 '원래 소리' = −20 dB, '내 귀' = ± 최대 4 dB.
+  // 12/07 (2차) 사용자 결정: ①에서 고른 크기는 ① 조절 중에만, ②~⑧은 고정 −20 dB. 감상 '원래 소리' = −20 dB, '내 귀' = ± 최대 6 dB(12/07 (3차), 처음엔 4).
   // 안내(말소리)는 −3 dB. ⑧은 5번이고 한쪽으로만 밀어도 결과(코드 글자)가 나옴
   const db = (g) => 20 * Math.log10(Math.max(1e-9, g));
   for (const [pick, side] of [[-40, 0.9], [0, 0.1]]) {
@@ -125,10 +125,11 @@ if (mode === 'wonwoori') {
         note(r.n === 5 && !!r.mode && !/·\(/.test(r.code), `⑧ 5번 모두 한쪽(${r.keys})이어도 결과 ${r.mode}, 코드 ${r.code}`);
       },
       MUSIC: async () => {
-        const want = -20 + Math.max(-1, Math.min(1, (pick + 20) / 20)) * 4;
-        await c.ev('setResultEqMix(1)'); let m = await master(); note(Math.abs(m - want) < 0.3, `감상 '내 귀' ${m.toFixed(1)} dB = −20 ${want >= -20 ? '+' : '−'} ${Math.abs(want + 20).toFixed(0)} dB`);
-        await c.ev('setResultEqMix(0)'); m = await master(); note(Math.abs(m + 20) < 0.3, `감상 '원래 소리' ${m.toFixed(1)} dB = 고정 −20 dB`);
-        await c.ev('setResultEqMix(0.5)'); m = await master(); note(Math.abs(m - (want - 20) / 2) < 0.3, `슬라이더 가운데 ${m.toFixed(1)} dB (dB로 고르게)`);
+        const [MUSIC_SPREAD, LIFT] = await c.ev("[MUSIC_VOLUME_SPREAD_DB, MUSIC_LEVEL_DB]");
+        const base = -20 + LIFT, want = base + Math.max(-1, Math.min(1, (pick + 20) / 20)) * MUSIC_SPREAD;
+        await c.ev('setResultEqMix(1)'); let m = await master(); note(Math.abs(m - want) < 0.3, `감상 '내 귀' ${m.toFixed(1)} dB = ${base} ${want >= base ? '+' : '−'} ${Math.abs(want - base).toFixed(0)} dB`);
+        await c.ev('setResultEqMix(0)'); m = await master(); note(Math.abs(m - base) < 0.3, `감상 '원래 소리' ${m.toFixed(1)} dB = 고정 −20 + ${LIFT} dB`);
+        await c.ev('setResultEqMix(0.5)'); m = await master(); note(Math.abs(m - (want + base) / 2) < 0.3, `슬라이더 가운데 ${m.toFixed(1)} dB (dB로 고르게)`);
         throw new Stop();
       }
     };
@@ -273,6 +274,35 @@ if (mode === 'wonwoori') {
     note(await c.ev('musicSend.hidden'), `${lang}: 다음 관람객 첫 화면에 버튼 없음`);
     note(await c.ev("GlobalState.lang === 'ko' && document.querySelector('.intro .tap').textContent === '화면을 눌러 시작해요'"), `${lang}: 다음 관람객 첫 화면은 한국어, '화면을 눌러 시작해요' 보임`);
     await c.shot('next-intro');
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
+} else if (mode === 'autosend') {
+  // 12/07 사용자 제보 '지하철 소리에서 청감 타워로 자동으로 감'(선택지 1분 무응답 보내기가 당현천 다음 지하철 도중에 걸림).
+  // 사용자 지시: 청감 타워는 반드시 버튼을 눌러야 감, 아무것도 안 만져도 초기화 없이 계속 들음. 선택지에서 곡 버튼·슬라이더를 만지면 '계속 감상'
+  for (const touch of [false, true]) {
+    const tag = touch ? '터치' : '마우스';
+    const c = await launch(process.argv[2] + '-' + (touch ? 'touch' : 'mouse'), { touch });
+    try { await visitor(c, {
+      MUSIC: async () => {
+        await c.ev("hushVoice(); TOUR_REQUIRED.forEach(i => tourState().completed.push(i)); tourState().towerReady = true; tourState().choiceAt = millis();");
+        await sleep(400);
+        note(await c.ev('!musicChoice.hidden'), `${tag}: 선택지가 뜸`);
+        await c.ev('tourState().choiceAt = millis() - 600000; lastActivity = -1e9'); await sleep(2500);
+        note(await c.ev("GlobalState.currentStage === 'MUSIC' && tourState().sendAt === null && !musicChoice.hidden && !!tourAudio"), `${tag}: 선택지를 10분 두고 아무도 안 만져도 보내기·초기화 없이 음악 계속`);
+        await c.tap((await c.targets()).tracks[4]); await sleep(400);
+        const s = await c.ev('({ idx: tourState().index, choice: tourState().choiceAt, hidden: musicChoice.hidden, sent: tourState().sendAt, free: tourState().freePlay })');
+        note(s.idx === 4 && s.choice === null && s.hidden && s.sent === null && s.free, `${tag}: 선택지에서 지하철 버튼 → 계속 감상(선택지 닫힘) ${JSON.stringify(s)}`);
+        await c.ev('lastActivity = -1e9'); await sleep(2000);
+        note(await c.ev("GlobalState.currentStage === 'MUSIC' && tourState().sendAt === null"), `${tag}: 그 뒤에도 안 만지면 계속 감상`);
+        const b = await c.ev("(() => { const b = musicSend.querySelector('button').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()");
+        await c.tap(b);
+        await c.until('tourState().sendAt !== null', 3000);
+        note(true, `${tag}: 'QR 받기' 버튼을 눌러야 보냄`);
+        await c.until('!towerCard.hidden', 15000);
+        throw new Stop();
+      } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
+    await c.ev('restartFlow()'); await sleep(600);
+    note(await c.ev('tourState().choiceAt === null && !tourState().towerReady'), `${tag}: 다음 관람객에게 남지 않음`);
     console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
   }
 } else if (mode === 'hp') {

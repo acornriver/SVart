@@ -135,8 +135,9 @@ let sendTimers = [];
 
 // 자동 보내기 전에 끝까지 들어야 하는 곡: 작가 곡 세 개(윗줄). 북서울 소리 세 개는 골라 들을 수 있지만 순서에 넣지 않음 (12/03 사용자 지시. 예전 12/02엔 여섯 곡 모두)
 const TOUR_REQUIRED = TOUR_PLACES.map((p, i) => (p.labelKey.startsWith('artist.') ? i : -1)).filter((i) => i >= 0);
-// 작가 세 곡을 다 들으면 '청감 타워로 갈까요?' 선택지(보내기 / 계속 감상). 1분 안에 아무도 안 누르면 보내기 (12/06 작가 요청, 1분은 사용자 선택)
-const TOUR_CHOICE_MS = 60000;
+// 작가 세 곡을 다 들으면 '청감 타워로 갈까요?' 선택지(보내기 / 계속 감상) (12/06 작가 요청).
+// 청감 타워는 반드시 버튼을 눌러야 감: 아무도 안 만져도 초기화·자동 보내기 없이 계속 들음 (12/07 사용자 지시.
+// 예전 1분 무응답 보내기는 당현천(42초) 다음 지하철 소리 도중에 넘어가 '지하철에서 자동으로 감' 제보가 있었음)
 function tourAllDone() {
   const done = tourState().completed || [];
   return TOUR_REQUIRED.every((i) => done.includes(i));
@@ -196,8 +197,7 @@ function selectTourPlace(index) {
 function updateTour() {
   const tour = tourState();
   if (tour.sendAt !== null) return;
-  // 예전(12/03~12/05)엔 세 곡을 다 들으면 바로 보냈음. 이제는 선택지를 띄우고 음악은 계속 (12/06 작가 요청)
-  if (tour.choiceAt !== null && millis() - tour.choiceAt > TOUR_CHOICE_MS) { sendToTower(); return; }
+  // 예전(12/03~12/05)엔 세 곡을 다 들으면 바로, 12/06엔 선택지 1분 뒤 보냈음. 이제 버튼으로만 보냄 (12/07)
   ensureTourAudio();
 }
 
@@ -210,6 +210,12 @@ function keepListening() {
   tour.completed = [];
   tour.freePlay = true;
   hushVoice();
+}
+
+// 감상 화면에서 곡 버튼·슬라이더를 만짐 (main.js). 선택지가 떠 있으면 '계속 감상'으로 보고 닫음 (12/07)
+function tourTouched() {
+  const tour = tourState();
+  if (tour.sendAt === null && tour.choiceAt !== null) keepListening();
 }
 
 // Native playback uses the decoded recordings and the existing EQ/level calibration.

@@ -71,7 +71,7 @@ try {
     TOUR_PLACES.forEach(p=>{sampleSources[p.key].buffer=getAudioContext().createBuffer(1,22050,44100)});goToStep(9);`);
   await sleep(200); await c.ev('selectTourPlace(4)');
   await sleep(900); await c.shot('music');
-  // 12/06: 세 곡 뒤 선택지. 음악은 계속(다음 소리), '계속 감상' → 여섯 소리 차례로, 세 곡을 다시 다 들으면 선택지가 또 뜨고 1분 무응답이면 보내기
+  // 12/06: 세 곡 뒤 선택지. 음악은 계속(다음 소리), '계속 감상' → 여섯 소리 차례로, 세 곡을 다시 다 들으면 선택지가 또 뜸. 보내기는 버튼으로만(12/07)
   await c.until('towerPromptOn() && !musicChoice.hidden',30000);
   const order = await c.ev('order');
   assert.deepEqual(order.slice(-5),[4,0,1,2,3],'순서: '+JSON.stringify(order));
@@ -82,11 +82,12 @@ try {
   await c.until('towerPromptOn()',30000);
   const order2 = await c.ev('order');
   assert.ok(order2.length >= order.length + 4, '계속 감상 뒤 여섯 소리 차례로: '+JSON.stringify(order2));
-  const shownChoice = await c.ev('tourState().choiceAt');
-  await c.until('tourState().sendAt!==null',65000);
-  assert.ok((await c.ev('tourState().sendAt')) - shownChoice >= 59900, '1분 무응답이면 보내기');
+  // 12/07 사용자 지시: 청감 타워는 버튼을 눌러야만 감 (예전 1분 무응답 보내기 없앰)
+  await sleep(65000);
+  assert.equal(await c.ev("GlobalState.currentStage==='MUSIC' && tourState().sendAt===null && !musicChoice.hidden"),true,'1분 넘게 무응답이어도 보내지 않음');
+  await c.ev("musicChoice.querySelector('.send').click()");
   await c.until('towerCard && !towerCard.hidden',30000);
-  console.log('✓ 세 곡 뒤 선택지·음악 계속, 계속 감상 → 여섯 소리, 다시 선택지 1분 무응답 → 보내기');
+  console.log('✓ 세 곡 뒤 선택지·음악 계속, 계속 감상 → 여섯 소리, 다시 선택지 1분 넘게 무응답이어도 그대로 → 보내기 버튼으로 보냄');
   await c.shot('qr');
   await sleep(1600);await c.ev('towerCard.click()');
   assert.equal(await c.ev('GlobalState.currentStage'),'MUSIC');

@@ -73,25 +73,26 @@ await ev(`window.__eq = {
 // 1) 노드 값
 await ev('setResultEqMix(1)'); await sleep(400);
 const n = await ev('__eq.nodes()');
+const K = await ev('MUSIC_EQ_SCALE'); // 12/07 (3차): 감상에서 개인 EQ 1.5배
 console.log('nodes', JSON.stringify(n));
-ok(n.low.type === 'lowshelf' && n.low.hz === 200 && Math.abs(n.low.db - PROFILE.lowDb) < 0.01, '② 저음 → lowshelf 200Hz', `${r1(n.low.db)} dB`);
-ok(n.high.type === 'highshelf' && n.high.hz === 4000 && Math.abs(n.high.db - PROFILE.highDb) < 0.01, '③ 고음 → highshelf 4kHz', `${r1(n.high.db)} dB`);
-ok(n.peak.type === 'peaking' && n.peak.hz === PROFILE.peakHz && Math.abs(n.peak.db - 3) < 0.01 && Math.abs(n.peak.q - 1) < 0.01, '④ 음역 → peaking', `${n.peak.hz} Hz +${r1(n.peak.db)} dB Q${n.peak.q}`);
-// 12/07 (2차): 감상 '내 귀' = 고정 −20 dB + ① 선택을 ±4 dB로 줄인 만큼 (① −12 dB → −18.4 dB)
-const mineDb = -20 + Math.max(-1, Math.min(1, (PROFILE.volDb + 20) / 20)) * 4;
-ok(Math.abs(n.masterDb - mineDb) < 0.1, '① 볼륨 → masterGain (고정 −20 dB ± 최대 4 dB)', `${r1(n.masterDb)} dB (예상 ${r1(mineDb)})`);
+ok(n.low.type === 'lowshelf' && n.low.hz === 200 && Math.abs(n.low.db - PROFILE.lowDb * K) < 0.01, '② 저음 → lowshelf 200Hz (감상 1.5배)', `${r1(n.low.db)} dB`);
+ok(n.high.type === 'highshelf' && n.high.hz === 4000 && Math.abs(n.high.db - PROFILE.highDb * K) < 0.01, '③ 고음 → highshelf 4kHz (감상 1.5배)', `${r1(n.high.db)} dB`);
+ok(n.peak.type === 'peaking' && n.peak.hz === PROFILE.peakHz && Math.abs(n.peak.db - 3 * K) < 0.01 && Math.abs(n.peak.q - 1) < 0.01, '④ 음역 → peaking', `${n.peak.hz} Hz +${r1(n.peak.db)} dB Q${n.peak.q}`);
+// 12/07 (3차): 감상 '내 귀' = 고정 −20 dB + ① 선택을 ±6 dB로 줄인 만큼 (① −12 dB → −17.6 dB)
+const mineDb = -20 + 3 + Math.max(-1, Math.min(1, (PROFILE.volDb + 20) / 20)) * 6; // 12/07: 감상 전체 +3 dB
+ok(Math.abs(n.masterDb - mineDb) < 0.1, '① 볼륨 → masterGain (고정 −20 dB ± 최대 6 dB)', `${r1(n.masterDb)} dB (예상 ${r1(mineDb)})`);
 
 // 2) 실제 응답 = 계산식
 const FREQS = [50, 100, 200, 400, 1000, 2500, 4000, 8000, 16000];
 const live = await ev(`__eq.response(${JSON.stringify(FREQS)})`);
-const calc = await ev(`${JSON.stringify(FREQS)}.map(f => getEQResponseDb(f, GlobalState.userEQProfile, 1))`);
+const calc = await ev(`${JSON.stringify(FREQS)}.map(f => getEQResponseDb(f, GlobalState.userEQProfile, MUSIC_EQ_SCALE))`);
 const table = FREQS.map((f, i) => ({ hz: f, liveDb: r1(live[i]), calcDb: r1(calc[i]) }));
 console.table(table);
 ok(FREQS.every((f, i) => Math.abs(live[i] - calc[i]) < 0.15), '필터의 실제 주파수 응답이 계산식과 같음');
 
 // 3) 실제 소리: 내 귀(1) − 원래 소리(0)의 대역별 차이. 음량 보정이 전체를 같이 움직이므로 저역과 고역의 차(기울기)로 봄
 const RANGES = [[40, 120], [8000, 14000]];
-const expectTilt = (await ev(`(() => { const p = GlobalState.userEQProfile; return getEQResponseDb(70, p, 1) - getEQResponseDb(10500, p, 1); })()`));
+const expectTilt = (await ev(`(() => { const p = GlobalState.userEQProfile; return getEQResponseDb(70, p, MUSIC_EQ_SCALE) - getEQResponseDb(10500, p, MUSIC_EQ_SCALE); })()`));
 const sound = [];
 // 원우리는 '원래 소리' = 정면, '내 귀' = ⑥ 방향 파일이라 방향 차이가 섞이지 않게 정면으로 둠 (12/07)
 await ev('setWonwooriDirection(0)');
@@ -114,10 +115,10 @@ console.table(sound);
 // 4) 슬라이더와 빈 곳 누르기
 await ev('setResultEqMix(0.5)'); await sleep(300);
 const half = await ev('__eq.nodes()');
-ok(Math.abs(half.low.db - PROFILE.lowDb / 2) < 0.01 && Math.abs(half.high.db - PROFILE.highDb / 2) < 0.01 && Math.abs(half.peak.db - 1.5) < 0.01, '슬라이더 가운데 = EQ 절반', JSON.stringify([half.low.db, half.peak.db, half.high.db]));
+ok(Math.abs(half.low.db - PROFILE.lowDb * K / 2) < 0.01 && Math.abs(half.high.db - PROFILE.highDb * K / 2) < 0.01 && Math.abs(half.peak.db - 1.5 * K) < 0.01, '슬라이더 가운데 = EQ 절반', JSON.stringify([half.low.db, half.peak.db, half.high.db]));
 await ev('setResultEqMix(0)'); await sleep(300);
 const zero = await ev('__eq.nodes()');
-ok(zero.low.db === 0 && zero.high.db === 0 && zero.peak.db === 0 && Math.abs(zero.masterDb + 20) < 0.1, "슬라이더 '원래 소리' = EQ 0, 크기는 고정 −20 dB (12/07 (2차))", `${r1(zero.masterDb)} dB`);
+ok(zero.low.db === 0 && zero.high.db === 0 && zero.peak.db === 0 && Math.abs(zero.masterDb + 17) < 0.1, "슬라이더 '원래 소리' = EQ 0, 크기는 고정 −20 + 3 dB (12/07)", `${r1(zero.masterDb)} dB`);
 await ev('setResultEqMix(1); setResultBypass(true)'); await sleep(300);
 const hold = await ev('__eq.nodes()');
 ok(hold.low.db === 0 && hold.high.db === 0 && hold.peak.db === 0, '빈 곳 누르는 동안 = EQ 0');

@@ -346,7 +346,7 @@
     },
     {
       "id": "m8-3",
-      "text": "Let’s do this six times. And now… I’m finally complete, yup!!!",
+      "text": "Let’s do this five times. And now… I’m finally complete, yup!!!",
       "start": 120.97288,
       "end": 124.02966,
       "sourceLufs": -17.6,
@@ -354,20 +354,14 @@
       "gainDb": -8.9,
       "parts": [
         {
-          "source": "snail_m_002.flac",
-          "start": 120.97288,
-          "end": 122.52288,
-          "gainDb": -8.9
-        },
-        {
-          "source": "../update-2026-11-12/a-6.mp3",
+          "source": "../update-2026-12-07/e8-3_01.mp3",
           "start": 0,
-          "end": 5.572789,
-          "gainDb": -16.56
+          "end": 3.53,
+          "gainDb": -9.23
         }
       ],
-      "update": "2026-11-12: latest f/w/a recording; original gesture/count instructions retained.",
-      "outputGainDb": 0.89
+      "update": "2026-12-07: ⑧ trials 6 → 5 (artist request), re-recorded.",
+      "outputGainDb": 0.27
     },
     {
       "id": "m9-1",

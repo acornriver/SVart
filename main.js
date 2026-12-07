@@ -216,12 +216,14 @@ function pointerDown(px, py) {
     if (tourState().sendAt !== null) return;
     if (hitResultEqSlider(px, py)) {
       pointer = { mode: 'eq' };
+      tourTouched();
       setResultEqMix(resultEqMixAt(px));
       return;
     }
     const trackIdx = hitResultTrack(px, py);
     if (trackIdx >= 0) {
       pointer = { mode: 'done' };
+      tourTouched();
       selectTourPlace(trackIdx);
       return;
     }
@@ -260,6 +262,7 @@ function pointerMove(px, py) {
     return;
   }
   if (pointer.mode === 'eq') {
+    tourTouched();
     setResultEqMix(resultEqMixAt(px));
     return;
   }

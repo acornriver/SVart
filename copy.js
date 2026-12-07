@@ -79,7 +79,7 @@ const VOICE_COPY = {
   '8-2': { ko: '뒤의 소리가 앞의 소리보다 올라가는 느낌이면, 달팽이를 오른쪽으로 밀어주세요.', en: "If the second sound seems to go up from the first, slide the snail to the right." },
   '8-3': { ko: '내려가는 느낌이면, 왼쪽으로 밀어주세요.', en: "If it seems to go down, slide the snail to the left." },
   '8-4': { ko: '손을 떼면 선택이 완료돼요.', en: "Lift your finger to confirm your choice." },
-  '8-5': { ko: '여섯 번 진행할게요.', en: "We’ll do this six times." },
+  '8-5': { ko: '다섯 번 진행할게요.', en: "We’ll do this five times." },
   '8-6': { ko: '선택에 따라 달팽이가 움직이며, 흔적을 남겼어요.', en: "As you made your choices, the snail moved and left a trail." },
   '9-1': { ko: '지금까지 고른 소리가 모여, 한 마리의 달팽이가 완성됐어요.', en: "All the sounds you’ve chosen have come together, and your snail is now complete." }
 };

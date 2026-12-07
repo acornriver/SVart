@@ -658,7 +658,11 @@ function smoothFilterGain(filter, db, tau = 0.012) {
  * 크기 차이만 너무 두드러지지 않게(사용자 지시 '최대 4 dB 정도'). ⑤ 고역은 따로 고정(p2FixedOut)
  */
 const TEST_FIXED_DB = -20;
-const MUSIC_VOLUME_SPREAD_DB = 4;
+const MUSIC_VOLUME_SPREAD_DB = 6; // 12/07 (3차) 작가 요청 '조금만 더': 4 → 6 dB (사용자 선택)
+// 감상 '내 귀' 끝에서 개인 EQ를 1.5배로 (② ③ 최대 ±15 dB, ④ +4.5 dB). 검사 중 소리는 그대로 (12/07 (3차) 작가 요청, 사용자 선택)
+const MUSIC_EQ_SCALE = 1.5;
+// 감상 음악 전체(원래 소리·내 귀 모두)를 검사 고정 크기보다 +3 dB (12/07 사용자 지시)
+const MUSIC_LEVEL_DB = 3;
 function musicVolumeOffsetDb(masterVolume = window.GlobalState.userEQProfile.masterVolume) {
   const c = PART1_ADJUST.PART1_VOLUME, mid = (c.min + c.max) / 2, half = (c.max - c.min) / 2;
   const db = 20 * Math.log10(Math.max(1e-4, masterVolume));
@@ -669,7 +673,7 @@ function programVolume() {
   if (stage === 'INIT' || stage === 'NAMED' || stage === 'PART1_VOLUME') return gs.userEQProfile.masterVolume;
   if (stage === 'MUSIC') {
     const p1 = gs.part1, mix = typeof p1.eqMix === 'number' ? p1.eqMix : (p1.isBypassed ? 0 : 1);
-    return dbToGain(TEST_FIXED_DB + musicVolumeOffsetDb() * mix);
+    return dbToGain(TEST_FIXED_DB + MUSIC_LEVEL_DB + musicVolumeOffsetDb() * mix);
   }
   return dbToGain(TEST_FIXED_DB);
 }
@@ -683,9 +687,10 @@ function applyProgramVolume(ramp = 0.05) {
 function applyEQ() {
   const profile = window.GlobalState.userEQProfile;
   const p1 = window.GlobalState.part1;
-  const mix = window.GlobalState.currentStage === 'MUSIC'
+  const music = window.GlobalState.currentStage === 'MUSIC';
+  const mix = (music
     ? (typeof p1.eqMix === 'number' ? p1.eqMix : (p1.isBypassed ? 0 : 1))
-    : (p1.isBypassed ? 0 : 1);
+    : (p1.isBypassed ? 0 : 1)) * (music ? MUSIC_EQ_SCALE : 1);
 
   smoothFilterGain(lowShelfFilter, profile.lowShelf.gain * mix);
   peakFilter.freq(profile.registerPeak.freq);
