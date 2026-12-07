@@ -92,22 +92,29 @@ function setWonwooriDirection(az) {
   if (az === 0) { wonwoori.mids = null; wonwooriSwap(wonwoori.base, 0); return; }
   if (az === wonwoori.az) return;
   loadSound(wonwooriFile(az), (s) => {
-    if (wonwoori.wantAz !== az) { s.dispose(); return; } // 그사이 다음 관람객으로 바뀜
+    if (wonwoori.wantAz !== az) { wonwooriRelease(s); return; } // 그사이 다음 관람객으로 바뀜
     wonwooriSwap(s, az);
     loadWonwooriMids(az);
   }, () => { /* 못 받으면 정면 그대로 */ });
+}
+
+// 다 쓴 방향 파일 치우기. p5.SoundFile.dispose()는 디코딩된 곡(buffer)을 비우지 않아 직접 놓음 (12/07 memrelease 검사)
+function wonwooriRelease(s) {
+  if (!s || s === wonwoori.base) return;
+  try { s.stop(); s.dispose(); } catch (e) { /* 이미 치움 */ }
+  s.buffer = null;
 }
 
 // 지금 원우리 곡이 울리는 중이면 다음에 그 칸을 고를 때 바꿈
 function wonwooriSwap(s, az) {
   // 기다리던 다른 파일은 버림(치우지 않으면 디코딩된 곡이 메모리에 남음)
   const waiting = wonwoori.pending && wonwoori.pending.s;
-  if (waiting && waiting !== s && waiting !== wonwoori.base) { try { waiting.dispose(); } catch (e) { /* 이미 치움 */ } }
+  if (waiting && waiting !== s) wonwooriRelease(waiting);
   if (activeSourceKey === 'wonwoori') { wonwoori.pending = { s, az }; return; }
   wonwoori.pending = null;
   const old = sampleSources.wonwoori;
   // 앞 파일은 잦아드는 중일 수 있어 다 줄어든 뒤 치움 (정면 파일은 계속 둠)
-  if (old && old !== s && old !== wonwoori.base) setTimeout(() => { try { old.stop(); old.dispose(); } catch (e) { /* 이미 치움 */ } }, 1500);
+  if (old && old !== s && old !== wonwoori.base) setTimeout(() => wonwooriRelease(old), 1500);
   sampleSources.wonwoori = s;
   wonwoori.az = az;
   if (window.GlobalState.isAudioInitialized && s !== wonwoori.base) { s.disconnect(); s.connect(lowShelfFilter); }

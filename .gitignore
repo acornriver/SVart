@@ -7,3 +7,5 @@ node_modules/
 .firebase/
 firestore-debug.log
 firebase-debug.log
+even-terminal-*.log
+CLAUDE.md.bak*
