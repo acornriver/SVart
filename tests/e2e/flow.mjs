@@ -209,10 +209,10 @@ await waitUntil('!!getTouchTargets().analysisNext');
 const nextMusic = (await T()).analysisNext;
 await tap(nextMusic.x, nextMusic.y); await expect('MUSIC');
 await waitUntil('!voiceBusy()');
-// 결과: 빈 곳을 누르고 있으면 원래 소리, 떼면 내 소리. 달팽이를 오른쪽으로 밀면 보내기
+// 결과: 빈 곳을 눌러도 원래 소리로 바뀌지 않음(12/07 삭제). 달팽이를 오른쪽으로 밀면 보내기
 await sleep(2500); await shot('10-result-subtitle'); await sleep(3000); await shot('10-result');
 console.log('  code', await ev('getFullEarCode(GlobalState.userEQProfile, GlobalState.psychoProfile)'), 'place', await ev('tourPlace().key'));
-await hold(80, 300, 1400, async () => { console.log('  holding empty → bypass', await ev('GlobalState.part1.isBypassed')); await shot('11-result-original'); });
+await hold(80, 300, 1400, async () => { const b = await ev('GlobalState.part1.isBypassed'); console.log('  holding empty → bypass', b); if (b) throw new Error('empty-area hold should not switch to original sound (removed 12/07)'); await shot('11-result-original'); });
 console.log('  released → bypass', await ev('GlobalState.part1.isBypassed'));
 const sn = (await T()).snail;
 await mouse('mousePressed', sn.x, sn.y);

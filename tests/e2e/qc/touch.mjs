@@ -44,7 +44,7 @@ hooks.MUSIC = async () => {
   const m1 = await c.ev('GlobalState.part1.eqMix');
   await c.touchEv('touchEnd', []); await sleep(200);
   const m2 = await c.ev('GlobalState.part1.eqMix');
-  note(m1 === 0 && m2 === 1, `감상: 한 손가락으로 빈 곳 누르면 원래 소리(${m1}), 떼면 내 귀(${m2})`);
+  note(m1 === 1 && m2 === 1, `감상: 빈 곳을 눌러도 원래 소리로 바뀌지 않음(12/07 기능 삭제) → 누르는 중 ${m1}, 뗀 뒤 ${m2}`);
   await c.touchEv('touchStart', [A]); await sleep(200);
   await c.touchEv('touchStart', [A, B]); await sleep(200);
   await c.touchEv('touchEnd', [A]); await sleep(60);

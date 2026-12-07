@@ -230,7 +230,7 @@ async function audit() {
     }
     GlobalState.currentStage='PART2_EAR';
     const testVolume=p2Out().gain.value;
-    if(Math.abs(testVolume-volume)>1e-6) throw Error('Part 2 ignored selected volume');
+    if(Math.abs(testVolume-P2_FIXED_GAIN)>1e-6) throw Error('Part 2 should use the fixed level (12/07), not the selected volume');
     for(const [id,buffer] of p2) {
       add('participant','participant-'+id+'-'+volumeDb,await render(buffer,'part2',testVolume),{volumeDb,kind:'part2'});
     }
@@ -261,7 +261,7 @@ async function audit() {
   GlobalState.currentStage='PART2_CENTER';
   GlobalState.userEQProfile.masterVolume=.1;
   GlobalState.voiceOn=false;
-  if(voiceGain()!==0 || voiceGain(true)!==0 || Math.abs(p2Out().gain.value-.1)>1e-6) throw Error('Voice mute affected test volume');
+  if(voiceGain()!==0 || voiceGain(true)!==0 || Math.abs(p2Out().gain.value-P2_FIXED_GAIN)>1e-6) throw Error('Voice mute affected test volume');
   GlobalState.voiceOn=true;
   for(const [group,item] of Object.entries(worst)) rows.push({...item.row,id:'worst-'+group,group:'stress',wav:wav(item.buffer)});
   window.__mixAudit=rows;return rows.length;

@@ -31,12 +31,26 @@ for (let tenth = 80; tenth <= 200; tenth++) for (let volume = 0; volume <= 9; vo
     count++;
   }
 }
-for (const code of ['IWS-RLF(20.1k/6)', 'IWS-RLF(7.9k/6)', 'IWS-RLF(13.25k/6)', 'IWS-RLF(13.2k/10)', 'IWS-RLF(13.2/6)', 'XWS-RLF(13.2k/6)', 'IWS- RLF(13.2k/6)', 'IWS-RLF(08.0k/6)', 'IWS-·LF(13.2k/6)', 'IWS-RLF(–k/6)', null]) {
+for (const code of ['IWS-RLF(20.1k/6)', 'IWS-RLF(7.9k/6)', 'IWS-RLF(13.25k/6)', 'IWS-RLF(13.2k/10)', 'IWS-RLF(13.2/6)', 'XWS-RLF(13.2k/6)', 'IWS- RLF(13.2k/6)', 'IWS-RLF(08.0k/6)', 'IWS-RLF(–.0k/6)', 'IWS-R·F(·k/6)', null]) {
   assert.throws(() => plan(code, 'ko'));
 }
 assert.throws(() => plan('IWS-RLF(13.2k/6)', 'ja'));
+// 12/07: 재지 못한 검사('·', kHz '–')는 그 글자만 건너뛰고 읽음 (예전엔 통째로 안 읽었음)
+let partial = 0;
+for (const d of 'LCR·') for (const e of 'LR·') for (const f of 'FBH·') for (const k of ['13.2', '–']) for (const lang of ['ko', 'en']) {
+  const code = `IWS-${d}${e}${f}(${k}k/6)`;
+  const ids = plan(code, lang).map(unit => unit.id);
+  const expected = ['letter_i', 'letter_w', 'letter_s', ...[d, e, f].filter(x => x !== '·').map(x => 'letter_' + x.toLowerCase()),
+    ...(k === '–' ? [] : (lang === 'ko' ? ['digit_1', 'digit_3', 'decimal_point', 'letter_e'] : ['digit_1', 'digit_3', 'decimal_point', 'digit_2']).concat('kilohertz')), 'digit_6'];
+  assert.equal(ids.join(','), expected.join(','), code + ' ' + lang);
+  const units = plan(code, lang);
+  assert.equal(units.at(-1).gapMs, 0);
+  assert.ok(units.slice(0, -1).every(unit => unit.gapMs >= 80));
+  partial++;
+}
+assert.equal(plan('IWS-RL·(13.2k/6)', 'en')[4].gapMs, 350); // 빠진 글자 자리의 쉼은 앞 글자에 붙음
 assert.equal(plan(' \nIWS-RLF(13.2k/6)\n', 'ko')[0].id, 'letter_i');
-console.log(`${count} language-specific plans passed (588060 codes × 2); 50 assets present.`);
+console.log(`${count} language-specific plans passed (588060 codes × 2); ${partial} partial codes with '·'/'–'; 50 assets present.`);
 
 // A failed or superseded preload must never start a partial spelling sequence.
 function playerHarness() {

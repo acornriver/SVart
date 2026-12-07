@@ -102,6 +102,17 @@ let antDom = { L: 0, R: 0 };                    // 우세 귀 효과 정도 (부
 let shellAt = null;         // { x, y, r }
 let resultAction = null;
 let waveScaled = null; // Part 2 화면용 파형 (part2VisualGain)
+let waveFloat = null;
+// 파형은 실수(float)로 직접 읽음 (12/07). p5 FFT.waveform()은 8비트(1/255 단위)로 돌려주고 사파리에서는 float를 달라고 해도 8비트라,
+// −60 dBFS 안팎인 ⑥⑦⑧ 검사음은 한 칸보다 작아 계단 잡음만 남았음. 그걸 화면용으로 약 90배 키우니(part2VisualGain ÷ ① 볼륨)
+// ⑥에서 윤곽이 끊기고 Z자로 튀었고(사용자 제보 '선 감긴 뒤 달팽이 모양이 깨짐'), 조용할 때도 +0.004 치우침이 몸을 부풀렸음
+function readWave(fft) {
+  const an = fft.analyser;
+  if (!an || typeof an.getFloatTimeDomainData !== 'function') return fft.waveform();
+  if (!waveFloat || waveFloat.length !== an.frequencyBinCount) waveFloat = new Float32Array(an.frequencyBinCount);
+  an.getFloatTimeDomainData(waveFloat);
+  return waveFloat;
+}
 const RESULT_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 const resultPet = { active: false, angle: -Math.PI / 2, x: 0, y: 0, releasedAt: -1e9 };
 
@@ -283,7 +294,7 @@ function renderVisuals() {
   background(0, 0, 0, hasBackdrop() ? BACKDROP_WASH : 255);
 
   const fft = window.GlobalState.audioNodes.fft;
-  wave = fft ? fft.waveform() : null;
+  wave = fft ? readWave(fft) : null;
   // 12/05 P2_CAL을 실측값(약 120)으로 바꾸며 Part 2 검사음이 약 30 dB 작아짐. 달팽이 선·더듬이 고리는 예전 크기로 보이게 화면에서만 키움
   if (wave && stage.startsWith('PART2_')) {
     const k = part2VisualGain(stage);
@@ -544,7 +555,9 @@ function stageIndex(stage) {
 function waveAt(u) {
   const idle = 0.015 * Math.sin(u * 60 + millis() / 300);
   if (!wave || !wave.length) return idle;
-  const vol = Math.max(0.1, window.GlobalState.userEQProfile.masterVolume);
+  const gsx = window.GlobalState, mv = gsx.userEQProfile.masterVolume;
+  // 감상에서 '원래 소리' 쪽은 크기도 원본이라(12/07, part1_audio.js의 applyEQ) 그만큼만 나눔 → 달팽이 흔들림은 그대로
+  const vol = Math.max(0.1, gsx.currentStage === 'MUSIC' ? Math.pow(Math.max(1e-4, mv), typeof gsx.part1.eqMix === 'number' ? gsx.part1.eqMix : 1) : mv);
   return idle + constrain(wave[Math.min(wave.length - 1, Math.floor(u * wave.length))] / vol, -0.6, 0.6);
 }
 
@@ -1031,6 +1044,9 @@ function helixStroke(ctx, pts, closed, twists, sep, weight = 1) {
     B.push({ x: p.x - nx * o, y: p.y - ny * o });
     if (i % HELIX.rungEvery === 0) rungs.push(i);
   }
+  // 닫힌 윤곽(몸)은 마지막 점 → 첫 점도 이어야 함. 예전엔 이 한 칸이 빠져 ⑤ 뒤 이중나선이 되면 몸 앞쪽(가슴)에 틈이 생겼음 (12/07).
+  // 양 끝은 env가 0이라 두 가닥이 같은 점에서 만나 이음매가 보이지 않음
+  if (closed && n > 1) { A.push(A[0]); B.push(B[0]); }
   scopeStroke(ctx, A, false, weight);
   scopeStroke(ctx, B, false, weight * 0.75);
   ctx.save();

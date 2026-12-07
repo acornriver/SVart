@@ -12,7 +12,7 @@
  *     ⑦⑧           : 좌우로 끌어 달팽이를 기어가게 하고 손을 떼면 바로 답, 더듬이·달팽이 톡 = 한 번 더 듣기(한국어만)
  *     분석          : 아래 텍스트 클릭 = 감상으로, 달팽이 터치·문지르기 = 제자리에서 반응
  *     감상          : 곡 버튼 톡 = 그 소리로, 슬라이더 = 원래 소리 ↔ 내 귀 EQ,
- *                     빈 곳을 누르고 있는 동안 = 원래 소리, 달팽이를 오른쪽으로 밀기 = 청감타워로 보내기
+ *                     (빈 곳 누르기 = 원래 소리는 12/07에 뺌), 달팽이를 오른쪽으로 밀기 = 청감타워로 보내기
  *     쓸기 방향: ①②③은 위아래로, ⑤⑥⑦⑧과 보내기는 좌우로 쓸 때만 동작. 처음 움직인 방향으로 정하고, 대각선은 무시 (사용자 지시 11/06)
  *     검사 화면 오른쪽 위 슬라이더 : 음성 안내 크기. 잠겨 있어도 움직이고 검사 입력으로 치지 않음
  *     어느 단계든 IDLE_RESET_SECONDS 동안 아무도 안 만지면 첫 화면으로
@@ -238,15 +238,14 @@ function pointerDown(px, py) {
 
   // ④는 A/B/C 고르는 자리(몸 밖)를 꾹 눌러도 넘어가지 않게, 몸만 달팽이로 침
   const onSnail = hitSnail(px, py) && !(window.GlobalState.currentStage === 'PART1_REGISTER' && registerSpotAt(px, py) >= 0);
-  const holdBypass = window.GlobalState.currentStage === 'MUSIC' && !onSnail;
+  // 감상에서 빈 곳을 누르는 동안 '원래 소리'로 바꾸던 기능은 12/07 사용자 지시로 뺌(오히려 헷갈림). 비교는 슬라이더로만
+  const holdBypass = false;
   pointer = {
     x0: px, y0: py, x: px, y: py, lastX: px, lastY: py, t0: millis(),
     onSnail, canHold: canHoldConfirm(), mode: 'pending',
     holdBypass, prevEqMix: window.GlobalState.part1.eqMix
   };
 
-  // 결과: 달팽이·버튼·슬라이더가 아닌 빈 곳을 누르면 누르고 있는 동안 원래 소리
-  if (holdBypass) setResultBypass(true);
 }
 
 function pointerMove(px, py) {

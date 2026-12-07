@@ -62,7 +62,7 @@ const PART1_ADJUST = {
 };
 
 const RESULT_CODE_HOLD_MS = 2600; // 코드만 보여 주는 시간. 11/15에 "짜잔" 대사를 빼면서 그만큼 늘림 (Claude가 정함)
-const RESULT_READ_MS = 20000;     // 항목별 분석을 읽는 시간. 지나면 음악 안내가 나옴 (12/02 작가 요청으로 10 → 20초)
+const RESULT_READ_MS = 12000;     // 항목별 분석을 읽는 시간. 지나면 음악 안내가 나옴 (12/02 작가 요청으로 10 → 20초, 12/07 사용자 선택으로 12초)
 const MIN_STEP_SECONDS = 1.5; // 단계 시작 직후 오확정 방지
 const SOURCE_WATCH_SECONDS = 1; // 이 간격으로 오디오가 살아 있는지 확인
 
@@ -669,6 +669,9 @@ function applyEQ() {
   const holdComp = window.GlobalState.currentStage === 'PART1_LOW';
   const compDb = mix <= 0 || holdComp ? 0 : getLoudnessCompDb(spectrum, mix);
   loudnessComp.amp(dbToGain(compDb), 0.08);
+  // 감상: '원래 소리' 쪽은 크기도 원본(① 최대 = 0 dB), '내 귀' 쪽은 ①에서 고른 크기. 그 사이는 dB로 고르게 (12/07 사용자 지시.
+  // 예전엔 EQ만 빠지고 크기는 ① 그대로라 원래 소리로 밀어도 작게 들렸음). 감상이 아닐 때는 ① 크기 그대로
+  if (masterGain) masterGain.amp(Math.pow(Math.max(1e-4, profile.masterVolume), window.GlobalState.currentStage === 'MUSIC' ? mix : 1), 0.05);
 }
 
 /**

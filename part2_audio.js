@@ -20,7 +20,7 @@
  *   ⑧ 앞에 하이햇 카운트인 (7 kHz 위라 배음과 안 겹침). 킥은 빠진 바탕음을 채울 수 있어 넣지 않음
  *   킥 · 하이햇 크기(P2_GROOVE의 dB)는 Claude가 정한 임시값
  *
- * 검사 신호는 P2_CAL(헤드폰별 실측) 기준의 상대 크기로 만들고, part2Bus에서 ① 관람객 볼륨을 곱합니다(⑤ 고역만 빼고, p2FixedOut). 달팽이 파형이 움직이도록 FFT 분석기에도 곁가지로 잇습니다.
+ * 검사 신호는 P2_CAL(헤드폰별 실측) 기준의 상대 크기로 만들고, part2Bus에서 고정 크기 P2_FIXED_GAIN을 곱합니다(12/07부터 ① 볼륨 무관. ⑤ 고역은 p2FixedOut). 달팽이 파형이 움직이도록 FFT 분석기에도 곁가지로 잇습니다.
  * ref와 다른 점: [모르겠어요]·[못 찾겠어요] 답은 모두 없앰(사용자 지시 11/02).
  * 음성 안내(voice.js)는 지시문 순서대로. 검사 소리 앞 안내는 끊지 않고, 끝난 뒤 1초 뒤에 소리를 냄.
  * ⑦⑧은 안내 사이에 듣기만 하는 예시를 한 번 들려줌. ⑧의 답하는 연습은 이것으로 바뀜 (사용자 선택 11/05)
@@ -51,6 +51,7 @@ const HP_HIGH_BOOST = {
   3: [[15000, 0], [15440, 0], [15892, 0], [16358, 0], [16837, 0.7], [17330, 2.2], [17838, 3.9], [18361, 4.8], [18899, 5.5], [19453, 6.8], [20023, 8.8]],
   4: [[15000, 0], [15440, 0], [15892, 0], [16358, 0], [16837, 0], [17330, 1.4], [17838, 2.4], [18361, 2.9], [18899, 3.7], [19453, 5.1], [20023, 7.6]]
 };
+const CENTER_TEST_SPL = 60;       // ⑥ 음원 크기 (dB SPL, P2_CAL 기준). 고정 크기 P2_FIXED_GAIN의 기준이기도 함
 const P2_TIMING = { leadMs: 1000, gapMs: 600 }; // leadMs: 안내가 끝나고 검사 소리까지 (지시문: 1초 뒤)
 const PART2_ROLL_SPAN = 2.4;       // 화면 너비만큼 굴렸을 때 바뀌는 양 (-1 ~ 1 전체가 2)
 const PART2_SNAP = 0.85;          // 손을 떼면 껍질이 자리 잡는 곳 (왼쪽 -, 오른쪽 +)
@@ -75,7 +76,13 @@ function p2Ctx() {
   return getAudioContext();
 }
 
-// 모든 Part 2 검사에 같은 관람객 볼륨을 적용.
+// ⑥⑦⑧은 ① 크기와 상관없이 고정 크기 (12/07 사용자 선택 '고정, 비트와 비슷하게').
+// P2_CAL(아이패드 볼륨 최대 기준 실측)만 쓰면 ⑥⑦⑧이 같은 ①에서 ①②③ 비트보다 약 35 dB 작아(12/05에 약 27 dB 줄었음) 현장 볼륨에서 잘 안 들렸음.
+// ⑥(60 dB SPL로 맞춘 비트)이 ①②③ 비트를 ① 시작값 가운데(−20 dB)로 틀 때와 같은 K-가중 크기가 되게 한 번에 올림.
+// 세 검사 사이 크기 비율(작가 SPL 값)은 그대로. 비트는 LOUD_TARGET(−26 dB) × ①, program 버스 0 dB, part2 버스 +4 dB, ⑥은 채널당 SPL−P2_CAL−3 dB
+const P2_MATCH_VOLUME_DB = -20;
+const P2_FIXED_GAIN = Math.pow(10, ((20 * Math.log10(LOUD_TARGET) + P2_MATCH_VOLUME_DB - AudioMix.settings.part2Db + AudioMix.settings.programDb)
+  - (CENTER_TEST_SPL - P2_CAL - 3)) / 20);
 function p2Out() {
   if (!part2Bus) {
     const ctx = p2Ctx();
@@ -84,7 +91,7 @@ function p2Out() {
     const fft = window.GlobalState.audioNodes.fft;
     if (fft && fft.analyser) part2Bus.connect(fft.analyser);
   }
-  part2Bus.gain.value = AudioMix.participantGain();
+  part2Bus.gain.value = P2_FIXED_GAIN;
   return part2Bus;
 }
 
@@ -249,9 +256,10 @@ function sensShapeDb(f) {
 const sensAmp = (f) => Math.pow(10, (SENS.spl + sensShapeDb(f) - P2_CAL_HIGH) / 20);
 
 // 화면(달팽이 선·더듬이 고리)용: 예전 임시값 P2_CAL 90 때와 같은 크기로 보이게 곱할 값. ⑤는 ① 볼륨을 안 곱하게 됐으니 그것도 되돌림
+// ⑥⑦⑧도 12/07부터 고정 크기(P2_FIXED_GAIN)라, 화면은 예전처럼 '① 볼륨을 곱한 크기'로 보이게 되돌림(달팽이 흔들림 크기는 그대로)
 function part2VisualGain(stage) {
   if (stage === 'PART2_SENSITIVITY') return Math.pow(10, (P2_CAL_HIGH - 90) / 20) * AudioMix.participantGain();
-  return Math.pow(10, (P2_CAL - 90) / 20);
+  return Math.pow(10, (P2_CAL - 90) / 20) * AudioMix.participantGain() / P2_FIXED_GAIN;
 }
 
 // ⑤만 ① 관람객 볼륨을 곱하지 않는 출구 (part2 믹스 버스와 달팽이 파형 분석기로)
@@ -316,7 +324,7 @@ function sensToneStop() {
  * ===================================================================== */
 
 const CENTER_TEST = {
-  trials: 2, minValid: 2, minMoveDeg: 3, spl: 60,
+  trials: 2, minValid: 2, minMoveDeg: 3, spl: CENTER_TEST_SPL,
   hrirFile: 'media/part2/ear068.f32', voiceFile: 'media/part2/voice.wav',
   nDir: 36, taps: 256, irRate: 48000, rampSec: 0.02, fadeInSec: 1.0
 };

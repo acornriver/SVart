@@ -11,22 +11,32 @@ const HearingCodeVoice = (() => {
     return 'digit_' + digit;
   }
 
+  // 재지 못한 검사는 코드에 '·'(kHz는 '–')로 남음(earCode.js). 예전에는 이런 코드를 '잘못된 코드'로 보고 아예 읽지 않아
+  // ⑧에서 한쪽으로만 답한 관람객 등은 코드 낭독이 통째로 빠졌음(12/07 사용자 제보 '가끔 청감 코드를 안 읽음').
+  // 이제 그 글자만 건너뛰고(쉼은 앞 글자에 붙여 리듬 유지) 나머지를 읽음. 건너뛰는 방식은 Claude가 정함
   function plan(code, lang) {
     if (lang !== 'ko' && lang !== 'en') throw new Error('Unsupported voice language');
     if (typeof code !== 'string') throw new Error('Invalid hearing code');
-    const match = /^([OAI])([TEW])([VES])-([LCR])([LR])([FBH])\(((?:[89]|1[0-9]|20)\.[0-9])k\/([0-9])\)$/.exec(code.trim());
-    if (!match || Math.round(Number(match[7]) * 10) > 200) throw new Error('Invalid hearing code');
-    const ids = match.slice(1, 7).map(letter => 'letter_' + letter.toLowerCase());
-    for (const character of match[7]) ids.push(character === '.' ? 'decimal_point' : digitId(character, lang));
-    ids.push('kilohertz', digitId(match[8], lang));
-    return ids.map((id, index) => {
+    const match = /^([OAI])([TEW])([VES])-([LCR·])([LR·])([FBH·])\((–|(?:[89]|1[0-9]|20)\.[0-9])k\/([0-9])\)$/.exec(code.trim());
+    if (!match || (match[7] !== '–' && Math.round(Number(match[7]) * 10) > 200)) throw new Error('Invalid hearing code');
+    const ids = match.slice(1, 7).map(letter => letter === '·' ? null : 'letter_' + letter.toLowerCase());
+    if (match[7] === '–') ids.push(null, null, null, null);
+    else {
+      for (const character of match[7]) ids.push(character === '.' ? 'decimal_point' : digitId(character, lang));
+      ids.push('kilohertz');
+    }
+    ids.push(digitId(match[8], lang));
+    const units = [];
+    ids.forEach((id, index) => {
       let gapMs = 80;
       if (index === 2) gapMs = 250;
       if (index === 5 || index === ids.length - 2) gapMs = 350;
       if (index === ids.length - 3) gapMs = 100;
       if (index === ids.length - 1) gapMs = 0;
-      return { id, path: `media/voice/code-reading/${lang}/${id}.mp3`, gapMs };
+      if (id) units.push({ id, path: `media/voice/code-reading/${lang}/${id}.mp3`, gapMs });
+      else if (units.length) units[units.length - 1].gapMs = Math.max(units[units.length - 1].gapMs, gapMs);
     });
+    return units;
   }
 
   function assetIds(lang) {
