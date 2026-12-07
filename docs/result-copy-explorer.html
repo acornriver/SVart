@@ -157,7 +157,7 @@
         rows(Object.keys(REG).map((id) => [REG[id], sentence('register', { register: id }), s.register === id]));
     },
     pitch() {
-      return `<h3>⑧ 바탕음·배음 → 음의 움직임 문장</h3><p>여섯 번의 답으로 나온 유형(F / B / H)을 그대로 씁니다.</p>` +
+      return `<h3>⑧ 바탕음·배음 → 음의 움직임 문장</h3><p>다섯 번의 답으로 나온 유형(F / B / H)을 그대로 씁니다.</p>` +
         rows([['F 바탕음', sentence('pitch', { pitch: 'F' }), s.pitch === 'F'], ['B 둘 다', sentence('pitch', { pitch: 'B' }), s.pitch === 'B'], ['H 배음', sentence('pitch', { pitch: 'H' }), s.pitch === 'H']]);
     }
   };

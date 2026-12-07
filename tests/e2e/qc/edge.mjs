@@ -339,7 +339,7 @@ if (mode === 'wonwoori') {
       const r = await c.ev("(() => { const f = sensOsc.osc.frequency.value; return { f, g: sensOsc.g.gain.value, want: sensAmp(f), fixed: part2FixedBus.gain.value, part: programVolume() }; })()");
       const p2 = await c.ev('[p2Out().gain.value, P2_FIXED_GAIN, 20 * Math.log10(P2_FIXED_GAIN)]');
       note(Math.abs(p2[0] - p2[1]) < 1e-6, `⑥⑦⑧ 출력 = 고정 크기 ${p2[2].toFixed(1)} dB (① 볼륨 무관, 12/07)`);
-      note(Math.abs(r.g - r.want) < r.want * 0.02 && r.fixed === 1, `⑤ ${Math.round(r.f)} Hz 크기 ${(20 * Math.log10(r.g)).toFixed(1)} dBFS = 65 dB SPL + 곡선 − P2_CAL 고역, ① 볼륨(${(20 * Math.log10(r.part)).toFixed(1)} dB)은 안 곱함`);
+      note(Math.abs(r.g - r.want) < r.want * 0.02 && r.fixed === 1, `⑤ ${Math.round(r.f)} Hz 크기 ${(20 * Math.log10(r.g)).toFixed(1)} dBFS = ${await c.ev("SENS.spl")} dB SPL + 곡선 − P2_CAL 고역, ① 볼륨(${(20 * Math.log10(r.part)).toFixed(1)} dB)은 안 곱함`);
       throw new Stop();
     } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
     console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
