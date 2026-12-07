@@ -164,17 +164,27 @@ function loadSample(key, audio) {
 }
 
 // 녹음을 EQ 체인에 잇고 크기·스펙트럼을 잼
+// 크기 재기는 한 곡씩 차례로, 조금씩 나눠서 (12/07 (4차)). 예전엔 첫 화면 터치(initAudio) 안에서 곡 여섯 개를
+// 한 번에 재느라 터치 → 시작이 수 초 늦었음. 감상 화면은 잰 값이 생긴 뒤에야 곡을 틂(ensureTourAudio)
+let sampleMeasureQueue = Promise.resolve();
+
 function connectSample(key) {
   const s = sampleSources[key];
   s.disconnect();
   s.connect(lowShelfFilter);
+  if (Number.isFinite(sampleLevels[key])) return;
+  sampleMeasureQueue = sampleMeasureQueue.then(() => measureSample(key, s)).catch(() => {});
+}
+
+async function measureSample(key, s) {
+  if (!s.buffer || sampleSources[key] !== s || Number.isFinite(sampleLevels[key])) return;
   const ch = bufferChannels(s.buffer);
-  const { kRms, peak } = measureLoudness(ch, s.buffer.sampleRate);
+  const { kRms, peak } = await measureLoudnessAsync(ch, s.buffer.sampleRate);
   // gainDb: 곡별로 기준보다 더 크게 (원우리 +4 dB, 12/02 작가 요청·사용자 선택). 꼭대기 한도는 그대로
   const place = typeof TOUR_PLACES !== 'undefined' && TOUR_PLACES.find((p) => p.key === key);
   const boost = place && place.gainDb ? dbToGain(place.gainDb) : 1;
-  sampleLevels[key] = Math.min(LOUD_TARGET * boost / kRms, SAMPLE_PEAK_CEILING / peak);
   sampleSpectra[key] = measureSpectrum(ch, s.buffer.sampleRate);
+  sampleLevels[key] = Math.min(LOUD_TARGET * boost / kRms, SAMPLE_PEAK_CEILING / peak);
 }
 
 /**
@@ -296,7 +306,7 @@ function setActiveSource(key, fade = 0.3) {
       s.setVolume(0);
       s.loop();
     }
-    s.setVolume(sampleLevels[key], fade);
+    if (Number.isFinite(sampleLevels[key])) s.setVolume(sampleLevels[key], fade);
   }
 
   activeSourceKey = key;
@@ -520,6 +530,7 @@ function watchActiveSource() {
   if (window.GlobalState.currentStage === 'MUSIC') { ensureTourAudio(); return; }
   const s = sampleSources[activeSourceKey];
   if (!s || s.isPlaying()) return;
+  if (!Number.isFinite(sampleLevels[activeSourceKey])) return;
   s.setVolume(0);
   s.loop();
   s.setVolume(sampleLevels[activeSourceKey], 0.3);

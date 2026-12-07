@@ -265,6 +265,7 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   await check('musicSend.hidden && musicChoice.querySelector(".send").textContent === t("music.choiceSend") && musicChoice.querySelector(".stay").textContent === t("music.choiceStay")', 'Choice buttons not shown');
   await sleep(300); await shot('fast-10b-choice');
   await check('GlobalState.tour.index === 3 || GlobalState.tour.completed.includes(3)', 'Music must keep playing (next sound) while the choice is open');
+  await until('musicButtonsReady()', 5000);
   await tap(await ev(`(() => { const r = musicChoice.querySelector('.send').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`));
   await until('GlobalState.tour.sendAt !== null', 5000);
   await until('sendPortal() && sendPortal().open > 0.9'); await shot('fast-11-portal');

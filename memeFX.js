@@ -15,6 +15,9 @@ window.MemeFX = (() => {
   let loading, active = null, epoch = 0, transitioning = false, caption;
   const soundKeys = [...new Set(Object.values(cues).flatMap(cue => cue.sounds.map(([key]) => key)))];
 
+  // 효과음별 추가 조절. 드럼롤은 effects 버스 −4 dB에 −3 dB를 더해 원래보다 −7 dB (12/07 (4차) 사용자 지시)
+  const SOUND_TRIM_DB = { roll: -3 };
+
   function load() {
     if (loading) return loading;
     loading = Promise.all(soundKeys.map(async key => {
@@ -24,7 +27,7 @@ window.MemeFX = (() => {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           buffers[key] = await getAudioContext().decodeAudioData(await response.arrayBuffer());
           const measured = measureLoudness(bufferChannels(buffers[key]), buffers[key].sampleRate);
-          levels[key] = Math.min(LOUD_TARGET / measured.kRms, BEAT_PEAK_CEIL / measured.peak);
+          levels[key] = Math.min(LOUD_TARGET / measured.kRms, BEAT_PEAK_CEIL / measured.peak) * Math.pow(10, (SOUND_TRIM_DB[key] || 0) / 20);
           return;
         } catch { /* Caption edits still finish if a sound is missing. */ }
       }

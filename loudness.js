@@ -56,6 +56,36 @@ function measureLoudness(channels, sr) {
   return { kRms: Math.max(1e-6, Math.sqrt(sum / Math.max(1, count))), peak: Math.max(1e-6, peak) };
 }
 
+/**
+ * measureLoudness와 같은 계산을 조금씩 나눠서 함 (12/07 (4차)). 3분짜리 곡 여섯 개를 한 번에 재면
+ * 맥에서도 약 2초, 아이패드에서는 그 몇 배 동안 화면·터치가 멈춰 첫 화면 터치가 늦게 먹혔음.
+ * sliceSamples마다 한 번씩 브라우저에 차례를 돌려줌. 결과는 measureLoudness와 똑같음
+ */
+async function measureLoudnessAsync(channels, sr, sliceSamples = 131072) {
+  const filters = kWeightCoeffs(sr);
+  let sum = 0, count = 0, peak = 0;
+  for (const d of channels) {
+    const st = filters.map(() => [0, 0, 0, 0]);
+    for (let start = 0; start < d.length; start += sliceSamples) {
+      const end = Math.min(d.length, start + sliceSamples);
+      for (let i = start; i < end; i++) {
+        let x = d[i];
+        if (Math.abs(x) > peak) peak = Math.abs(x);
+        for (let f = 0; f < filters.length; f++) {
+          const [b0, b1, b2, a1, a2] = filters[f], s = st[f];
+          const y = b0 * x + b1 * s[0] + b2 * s[1] - a1 * s[2] - a2 * s[3];
+          s[1] = s[0]; s[0] = x; s[3] = s[2]; s[2] = y;
+          x = y;
+        }
+        sum += x * x;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    count += d.length;
+  }
+  return { kRms: Math.max(1e-6, Math.sqrt(sum / Math.max(1, count))), peak: Math.max(1e-6, peak) };
+}
+
 // 제자리 실수 FFT (기수 2). re, im 길이 n
 function fftInPlace(re, im) {
   const n = re.length;

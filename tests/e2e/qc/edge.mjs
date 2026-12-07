@@ -292,6 +292,10 @@ if (mode === 'wonwoori') {
         await c.tap((await c.targets()).tracks[4]); await sleep(400);
         const s = await c.ev('({ idx: tourState().index, choice: tourState().choiceAt, hidden: musicChoice.hidden, sent: tourState().sendAt, free: tourState().freePlay })');
         note(s.idx === 4 && s.choice === null && s.hidden && s.sent === null && s.free, `${tag}: 선택지에서 지하철 버튼 → 계속 감상(선택지 닫힘) ${JSON.stringify(s)}`);
+        // 12/07 (4차): 선택지가 닫힌 자리에 바로 'QR 받기'가 떠도, 이어 누른 손가락(두 번 톡)으로는 보내지 않음
+        const q = await c.ev("(() => { const b = musicSend.querySelector('button').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()");
+        await c.tap(q); await sleep(300);
+        note(await c.ev('tourState().sendAt === null'), `${tag}: 선택지가 닫힌 직후 'QR 받기' 자리를 눌러도 보내지 않음`);
         await c.ev('lastActivity = -1e9'); await sleep(2000);
         note(await c.ev("GlobalState.currentStage === 'MUSIC' && tourState().sendAt === null"), `${tag}: 그 뒤에도 안 만지면 계속 감상`);
         const b = await c.ev("(() => { const b = musicSend.querySelector('button').getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; })()");

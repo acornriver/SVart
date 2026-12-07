@@ -77,6 +77,7 @@ try {
   assert.deepEqual(order.slice(-5),[4,0,1,2,3],'순서: '+JSON.stringify(order));
   assert.equal(await c.ev('[0,1,2].every(i=>tourState().completed.includes(i)) && !tourState().completed.includes(5) && tourState().sendAt===null'),true);
   await c.shot('choice');
+  await c.until('musicButtonsReady()',5000);
   await c.ev("musicChoice.querySelector('.stay').click()"); await sleep(300); // 선택지 표시는 다음 그리기에서 바뀜
   assert.equal(await c.ev('musicChoice.hidden && !musicSend.hidden && tourState().freePlay && tourState().choiceAt===null'),true);
   await c.until('towerPromptOn()',30000);

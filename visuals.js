@@ -123,7 +123,7 @@ function setupResultAction() {
   resultAction.hidden = true;
   ['mousedown', 'touchstart', 'touchend'].forEach(name => resultAction.addEventListener(name, event => event.stopPropagation()));
   resultAction.addEventListener('click', () => {
-    if (gs().currentStage !== 'RESULT' || !canConfirmResult() || voiceBusy() || inputLocked() || portraitBlocked()) return;
+    if (gs().currentStage !== 'RESULT' || !canConfirmResult() || inputLocked() || portraitBlocked()) return;
     pointerCancel();
     lastActivity = millis();
     confirmStep();
@@ -135,7 +135,8 @@ function syncResultAction() {
   if (!resultAction) return;
   const text = t('hint.analysis');
   if (resultAction.textContent !== text) resultAction.textContent = text;
-  resultAction.hidden = gs().currentStage !== 'RESULT' || !canConfirmResult() || voiceBusy() || inputLocked() || !!MemeFX.activeKey();
+  // 음악 안내(m9-7)를 말하는 중에도 보이고 누를 수 있음. 넘어가면 안내는 끊김 (12/07 (4차), 12/03 잠금 원칙)
+  resultAction.hidden = gs().currentStage !== 'RESULT' || !canConfirmResult() || inputLocked() || !!MemeFX.activeKey();
 }
 
 /* ---------- 감상 중 언제든 보내기 (12/04 원우리 작가 요청: 세 곡을 다 듣지 않아도 QR·크레딧으로) ---------- */
@@ -147,7 +148,7 @@ function setupMusicSend() {
   musicSend.innerHTML = '<small></small><button type="button"></button>';
   ['mousedown', 'touchstart', 'touchend'].forEach(name => musicSend.addEventListener(name, event => event.stopPropagation()));
   musicSend.querySelector('button').addEventListener('click', () => {
-    if (gs().currentStage !== 'MUSIC' || tourState().sendAt !== null || inputLocked() || portraitBlocked()) return;
+    if (gs().currentStage !== 'MUSIC' || tourState().sendAt !== null || inputLocked() || portraitBlocked() || !musicButtonsReady()) return;
     pointerCancel();
     lastActivity = millis();
     sendToTower();
@@ -160,16 +161,24 @@ function setupMusicSend() {
   musicChoice.innerHTML = '<button type="button" class="send"></button><button type="button" class="stay"></button>';
   ['mousedown', 'touchstart', 'touchend'].forEach(name => musicChoice.addEventListener(name, event => event.stopPropagation()));
   const pick = (fn) => () => {
-    if (gs().currentStage !== 'MUSIC' || tourState().sendAt !== null || inputLocked() || portraitBlocked()) return;
+    if (gs().currentStage !== 'MUSIC' || tourState().sendAt !== null || inputLocked() || portraitBlocked() || !musicButtonsReady()) return;
     pointerCancel();
     lastActivity = millis();
     fn();
+    musicButtonsSwapAt = millis();
   };
   musicChoice.querySelector('.send').addEventListener('click', pick(sendToTower));
   musicChoice.querySelector('.stay').addEventListener('click', pick(keepListening));
   document.body.appendChild(musicChoice);
 }
 let musicChoice = null;
+// 선택지가 뜨거나 닫힌 직후 잠깐은 아래 버튼들을 누를 수 없음 (12/07 (4차) 사용자 제보 '청감 타워 안 눌렀는데 처음으로 감').
+// '계속 감상하기'(x 537–759)가 닫히면 같은 자리에 'QR 받기'(x 361–663)가 떠서, 두 번 톡 하면 그대로 보내졌음. 1.5초는 Claude가 정함
+const MUSIC_SWAP_GUARD_MS = 1500;
+let musicButtonsSwapAt = -1e9, musicChoiceShown = false;
+function musicButtonsReady() {
+  return millis() - musicButtonsSwapAt >= MUSIC_SWAP_GUARD_MS;
+}
 
 function syncMusicSend() {
   if (!musicSend) return;
@@ -178,6 +187,7 @@ function syncMusicSend() {
   if (n.textContent !== t('music.sendNote')) n.textContent = t('music.sendNote');
   const inMusic = gs().currentStage === 'MUSIC' && tourState().sendAt === null && millis() - resultAt >= RESULT_TEXT_DELAY * 0.5 && !MemeFX.activeKey();
   const choice = inMusic && towerPromptOn();
+  if (choice !== musicChoiceShown) { musicChoiceShown = choice; musicButtonsSwapAt = millis(); }
   musicSend.hidden = !inMusic || choice; // 선택지가 떠 있는 동안엔 아래 보내기 글자 대신 두 버튼
   if (musicChoice) {
     const s = musicChoice.querySelector('.send'), k = musicChoice.querySelector('.stay');
@@ -2098,5 +2108,7 @@ function drawAnalysis(L) {
     label(behaviour.text, width / 2, y + behavGap + (1 - a) * 10, { size: size * 0.92, weight: 700, c: COLORS.accent, a: 255 * a, align: CENTER, valign: TOP });
   }
   // 이동 안내는 실제 클릭 가능한 DOM 텍스트로 표시.
-  if (said) drawHints(L, [said]);
+  // ready에서는 '이제 음악을 들으러 가볼까요?' 자막을 아래에 그리지 않고 그 자리에 버튼이 바로 천천히 나타남 (12/07 (4차) 작가 QC:
+  // 예전엔 자막이 버튼 자리에 떴다가 말이 끝나면 사라지고, 그 뒤에 버튼이 떠서 '먼저 보였다가 사라진' 것처럼 보였음)
+  if (said && phase !== 'ready') drawHints(L, [said]);
 }

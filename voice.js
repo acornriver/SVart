@@ -79,7 +79,7 @@ function voiceGain() {
   return gs.voiceOn ? gs.voiceLevel * gs.voiceLevel * Math.pow(10, -AudioMix.settings.voiceDb / 20) : 0;
 }
 
-// 말소리(안내·코드 읽기·동물 제목)만 −3 dB (12/07 (2차) 사용자 지시). 밈·드럼롤·인트로 효과음은 그대로(voiceGain)
+// 말소리(안내·코드 읽기·동물 제목)만 −3 dB (12/07 (2차) 사용자 지시). 밈·드럼롤·인트로 효과음은 effects 버스에서 따로 −4 dB (12/07 (4차), audioMix.js의 effectsDb)
 const GUIDE_VOICE_TRIM_DB = -3;
 function voiceBusGain() {
   return voiceGain() * Math.pow(10, GUIDE_VOICE_TRIM_DB / 20);
