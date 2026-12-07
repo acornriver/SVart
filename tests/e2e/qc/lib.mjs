@@ -54,7 +54,7 @@ export async function launch(out, { w = 1024, h = 768, touch = false, url = 'htt
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: touch });
   if (touch) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await send('Network.setCacheDisabled', { cacheDisabled: true });
-  const c = { send, ev, shot, errors, warnings, audio, failed, contexts, w, h, touch, lang, out, fast, close: () => { ws.close(); chrome.kill(); } };
+  const c = { send, ev, shot, errors, warnings, audio, failed, contexts, w, h, touch, lang, out, fast, pid: chrome.pid, close: () => { ws.close(); chrome.kill(); } };
   Object.assign(c, inputs(c));
   for (let attempt = 1; ; attempt++) {
     await send('Page.navigate', { url });
@@ -121,7 +121,7 @@ export async function visitor(c, hooks = {}, { send = true } = {}) {
   await c.stage('PART2_EAR');
   for (let i = 1; i <= 3; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); if (i === 1) await hook('PART2_EAR'); await c.drag(Math.random() < 0.5 ? 340 : -340, 0); }
   await c.stage('PART2_PITCH');
-  for (let i = 1; i <= 6; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); if (i === 1) await hook('PART2_PITCH'); await c.drag(Math.random() < 0.5 ? 340 : -340, 0); }
+  for (let i = 1; i <= 5; i++) { await c.until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`); if (i === 1) await hook('PART2_PITCH'); await c.drag(Math.random() < 0.5 ? 340 : -340, 0); }
   await c.stage('RESULT'); await hook('RESULT_START');
   await c.until("GlobalState.part1.resultPhase === 'ready'", 60000); await c.ready(); await c.until('!resultAction.hidden'); await hook('RESULT');
   await c.tap((await c.targets()).analysisNext);

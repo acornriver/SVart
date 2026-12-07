@@ -100,6 +100,9 @@ function setWonwooriDirection(az) {
 
 // 지금 원우리 곡이 울리는 중이면 다음에 그 칸을 고를 때 바꿈
 function wonwooriSwap(s, az) {
+  // 기다리던 다른 파일은 버림(치우지 않으면 디코딩된 곡이 메모리에 남음)
+  const waiting = wonwoori.pending && wonwoori.pending.s;
+  if (waiting && waiting !== s && waiting !== wonwoori.base) { try { waiting.dispose(); } catch (e) { /* 이미 치움 */ } }
   if (activeSourceKey === 'wonwoori') { wonwoori.pending = { s, az }; return; }
   wonwoori.pending = null;
   const old = sampleSources.wonwoori;
@@ -120,7 +123,7 @@ const BACKDROP_STALL_SECONDS = 2;
 let backdropVideos = {};   // { 장소 key: HTMLVideoElement }
 let backdropBlobs = {};    // { 장소 key: blob URL } 받아 뒀지만 아직 재생 중이라 못 바꾼 것
 let backdropKey = null;
-let backdropWatch = { t: 0, lastTime: -1, stalled: 0 };
+let backdropWatch = { t: 0, lastTime: -1, stalled: 0, nudges: 0, reloads: 0 };
 let sendTimers = [];
 
 // 자동 보내기 전에 끝까지 들어야 하는 곡: 작가 곡 세 개(윗줄). 북서울 소리 세 개는 골라 들을 수 있지만 순서에 넣지 않음 (12/03 사용자 지시. 예전 12/02엔 여섯 곡 모두)
@@ -317,7 +320,11 @@ function sendToTower() {
   // 업로드를 기다리지 않음: ID는 보내는 순간 정해지고, 없으면(로컬·대기열 실패) 코드만으로 열림
   const url = towerMobileUrl(tour.earId, window.EAR_RESULT && window.EAR_RESULT.code, window.GlobalState.psychoProfile.hueDeg);
   sendTimers.push(setTimeout(() => {
-    if (window.GlobalState.currentStage === 'MUSIC' && tourState().sendAt !== null) showTowerCard(url);
+    if (window.GlobalState.currentStage !== 'MUSIC' || tourState().sendAt === null) return;
+    showTowerCard(url);
+    // 원우리 방향 파일들(디코딩 수백 MB)을 QR 화면이 떠 있는 동안 미리 놓음. 예전엔 첫 화면으로 돌아갈 때 놓아서,
+    // 다음 관람객이 제목을 누를 즈음 메모리 정리(GC)와 겹쳐 아이패드에서 반응이 늦을 수 있었음 (12/07 (2차), Claude가 정함)
+    if (typeof setWonwooriDirection === 'function') setWonwooriDirection(0);
   }, SEND_WALK_MS));
   sendTimers.push(setTimeout(() => {
     if (window.GlobalState.currentStage === 'MUSIC' && tourState().sendAt !== null) restartFlow();
@@ -442,7 +449,7 @@ function showBackdrop(key) {
   const prev = backdropVideos[prevKey];
   const next = backdropVideos[key];
   backdropKey = key;
-  backdropWatch = { t: 0, lastTime: -1, stalled: 0 };
+  backdropWatch = { t: 0, lastTime: -1, stalled: 0, nudges: 0, reloads: 0 };
 
   if (prev && prev !== next) {
     prev.style.opacity = 0;
@@ -473,6 +480,13 @@ function watchBackdrop() {
   backdropWatch.t = 0;
   syncBackdrop();
 
+  // 오류로 멈춘 영상(메모리가 모자라 디코더를 잃는 등)은 play()만으로는 영영 안 살아나 검은 화면으로 남았음
+  // (12/07 (2차) '당현천 영상이 가끔 안 나옴'). 다시 불러오고, 받아 둔 blob으로 두 번 실패하면 원래 주소로 받음
+  if (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) {
+    backdropWatch.reloads += 1;
+    reloadBackdrop(v, backdropKey, backdropWatch.reloads >= 2);
+    return;
+  }
   if (v.paused) {
     playBackdrop(v);
     return;
@@ -481,13 +495,32 @@ function watchBackdrop() {
     backdropWatch.stalled += 1;
     if (backdropWatch.stalled >= BACKDROP_STALL_SECONDS) {
       backdropWatch.stalled = 0;
+      backdropWatch.nudges += 1;
+      if (backdropWatch.nudges >= 2) { backdropWatch.nudges = 0; reloadBackdrop(v, backdropKey, false); return; } // 깨워도 안 흐르면 다시 불러옴
       v.currentTime = v.currentTime; // 디코더를 다시 깨움
       playBackdrop(v);
     }
   } else {
     backdropWatch.stalled = 0;
+    backdropWatch.nudges = 0;
   }
   backdropWatch.lastTime = v.currentTime;
+}
+
+// 영상을 다시 불러와 하던 자리에서 이어 틂. fromNetwork면 받아 둔 blob 대신 원래 주소로 (12/07 (2차))
+function reloadBackdrop(v, key, fromNetwork) {
+  const place = TOUR_PLACES.find((p) => p.key === key);
+  const at = Number.isFinite(v.currentTime) ? v.currentTime : 0;
+  if (fromNetwork && place && !v.src.endsWith(place.video.replace(/^\./, ''))) {
+    if (v.src.startsWith('blob:')) URL.revokeObjectURL(v.src);
+    v.src = place.video;
+  }
+  v.load();
+  v.addEventListener('loadedmetadata', () => {
+    if (backdropVideos[key] !== v) return;
+    try { if (at > 0 && Number.isFinite(v.duration)) v.currentTime = Math.min(at, Math.max(0, v.duration - 0.1)); } catch (e) { /* 처음부터 */ }
+    if (backdropKey === key) playBackdrop(v);
+  }, { once: true });
 }
 
 /**

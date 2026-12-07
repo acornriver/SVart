@@ -79,12 +79,18 @@ function voiceGain() {
   return gs.voiceOn ? gs.voiceLevel * gs.voiceLevel * Math.pow(10, -AudioMix.settings.voiceDb / 20) : 0;
 }
 
+// 말소리(안내·코드 읽기·동물 제목)만 −3 dB (12/07 (2차) 사용자 지시). 밈·드럼롤·인트로 효과음은 그대로(voiceGain)
+const GUIDE_VOICE_TRIM_DB = -3;
+function voiceBusGain() {
+  return voiceGain() * Math.pow(10, GUIDE_VOICE_TRIM_DB / 20);
+}
+
 function applyVoiceGain() {
   MemeFX.updateGain();
   if (!voiceBus) return;
   const now = getAudioContext().currentTime;
   if (window.GlobalState.voiceOn) {
-    voiceBus.gain.setTargetAtTime(voiceGain(), now, 0.01);
+    voiceBus.gain.setTargetAtTime(voiceBusGain(), now, 0.01);
   } else {
     voiceBus.gain.cancelScheduledValues(now);
     voiceBus.gain.setValueAtTime(0, now);
@@ -95,7 +101,7 @@ function getVoiceBus() {
   if (!voiceBus) {
     const ctx = getAudioContext();
     voiceBus = ctx.createGain();
-    voiceBus.gain.value = voiceGain();
+    voiceBus.gain.value = voiceBusGain();
     voiceBus.connect(AudioMix.bus('voice'));
   }
   return voiceBus;
@@ -105,6 +111,8 @@ function getVoiceBus() {
  * ids를 안내 대기열에 추가. 끝까지 말하면 true, 단계 이동으로 취소되면 false
  */
 function say(ids) {
+  // 화면 전환(밈 장면) 중에는 새 안내를 시작하지 않음: 전환이 시작할 때 안내를 끊었고, 다음 화면이 자기 안내를 냄 (12/07 (2차))
+  if (window.MemeFX && MemeFX.busy()) return Promise.resolve(false);
   const lines = ids.filter(id => voiceText(id).trim());
   return new Promise(resolve => {
     voiceQueue.push(...lines, resolve);

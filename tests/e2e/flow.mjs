@@ -192,9 +192,9 @@ await sleep(900); await expect('PART2_PITCH');
 console.log('  ear', await ev('GlobalState.psychoProfile.dominantEar'), await ev('GlobalState.psychoProfile.earStrength'));
 await sleep(800); await shot('07-ear-antennae');
 
-// ⑧ 바탕음·배음: 새 한/영 안내 + 6번. 순서에 따라 답이 갈리게 (AB → 내려감 = 바탕음 쪽)
+// ⑧ 바탕음·배음: 새 한/영 안내 + 5번(12/07 (2차)). 순서에 따라 답이 갈리게 (AB → 내려감 = 바탕음 쪽)
 // 새 한/영 지시문: 예시 없음.
-for (let k = 0; k < 6; k++) {
+for (let k = 0; k < 5; k++) {
   await waitPhase('answer');
   const order = await ev('GlobalState.part2.trial.order');
   const dir = k % 4 === 3 ? (order === 'AB' ? 1 : -1) : (order === 'AB' ? -1 : 1);

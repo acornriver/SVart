@@ -219,7 +219,7 @@ async function audit() {
   for(const volumeDb of [-40,-20,0]) {
     GlobalState.currentStage='PART1_REGISTER';
     GlobalState.userEQProfile.masterVolume=dbToGain(volumeDb);
-    const volume=AudioMix.participantGain();
+    const volume=programVolume(); // 12/07 (2차): ②~⑧은 ①과 상관없이 고정 −20 dB
     const beat=await renderBeatLoop(BEAT.bpm,'FULL',2);
     add('participant','participant-beat-'+volumeDb,await render(beat,'program',BEAT_MIXES.FULL.norm*volume),{volumeDb,kind:'beat'});
     for(const reg of REGISTERS) {
@@ -249,7 +249,7 @@ async function audit() {
       GlobalState.lang=lang;
       for(const id of voiceIds(lang).filter(id=>!VOICE_PENDING[lang].includes(id))) {
         if(volumeDb!==-20 && id!=='m4-1') continue;
-        add('participant','participant-voice-'+lang+'-'+id+'-'+volumeDb,await render(voiceClips[lang][id],'voice',voiceGain()),{volumeDb,kind:'voice'});
+        add('participant','participant-voice-'+lang+'-'+id+'-'+volumeDb,await render(voiceClips[lang][id],'voice',voiceBusGain()),{volumeDb,kind:'voice'});
       }
     }
   }

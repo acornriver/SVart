@@ -6,7 +6,7 @@
  *               x축이 음고: 왼쪽 = 8kHz, 오른쪽 = 20kHz. 연속 사인파가 현재 위치의 주파수로 울림 → maxFreqHz, twist
  * ⑥ 편한 자리  : 모노 비트 한 개(HRIR 68번 귀). 좌우로 쓸면 한 음원이 머리 둘레를 돎. 편한 자리에서 가운데면 달팽이 꾹 (2번) → centerDeg, centerImage
  * ⑦ 우세 귀     : 옥타브 착청(Deutsch 1974). 높은 음이 들린 쪽으로 달팽이를 기어가게 하고 손을 떼면 바로 답 (3번) → dominantEar
- * ⑧ 바탕음·배음 : 바탕음 없는 복합음 두 개. 올라감 = 오른쪽, 내려감 = 왼쪽으로 달팽이를 보내고 손을 떼면 바로 답 (예시 + 6번) → pitchMode
+ * ⑧ 바탕음·배음 : 바탕음 없는 복합음 두 개. 올라감 = 오른쪽, 내려감 = 왼쪽으로 달팽이를 보내고 손을 떼면 바로 답 (5번) → pitchMode
  *   ⑦⑧은 껍질이 아니라 달팽이가 직접 몸을 돌려 기어감 (사용자 지시 11/03). roll = 달팽이 자리
  *
  * 시행 횟수는 ref보다 줄였음(사용자 지시 11/02, 25번 → 12번쯤): ⑥ 3→2, ⑦ 6→3, ⑧ 연습 2+12 → 듣기만 하는 예시 + 6.
@@ -80,7 +80,7 @@ function p2Ctx() {
 // P2_CAL(아이패드 볼륨 최대 기준 실측)만 쓰면 ⑥⑦⑧이 같은 ①에서 ①②③ 비트보다 약 35 dB 작아(12/05에 약 27 dB 줄었음) 현장 볼륨에서 잘 안 들렸음.
 // ⑥(60 dB SPL로 맞춘 비트)이 ①②③ 비트를 ① 시작값 가운데(−20 dB)로 틀 때와 같은 K-가중 크기가 되게 한 번에 올림.
 // 세 검사 사이 크기 비율(작가 SPL 값)은 그대로. 비트는 LOUD_TARGET(−26 dB) × ①, program 버스 0 dB, part2 버스 +4 dB, ⑥은 채널당 SPL−P2_CAL−3 dB
-const P2_MATCH_VOLUME_DB = -20;
+const P2_MATCH_VOLUME_DB = TEST_FIXED_DB; // ②~⑧ 검사 고정 크기 (part1_audio.js)
 const P2_FIXED_GAIN = Math.pow(10, ((20 * Math.log10(LOUD_TARGET) + P2_MATCH_VOLUME_DB - AudioMix.settings.part2Db + AudioMix.settings.programDb)
   - (CENTER_TEST_SPL - P2_CAL - 3)) / 20);
 function p2Out() {
@@ -256,10 +256,11 @@ function sensShapeDb(f) {
 const sensAmp = (f) => Math.pow(10, (SENS.spl + sensShapeDb(f) - P2_CAL_HIGH) / 20);
 
 // 화면(달팽이 선·더듬이 고리)용: 예전 임시값 P2_CAL 90 때와 같은 크기로 보이게 곱할 값. ⑤는 ① 볼륨을 안 곱하게 됐으니 그것도 되돌림
-// ⑥⑦⑧도 12/07부터 고정 크기(P2_FIXED_GAIN)라, 화면은 예전처럼 '① 볼륨을 곱한 크기'로 보이게 되돌림(달팽이 흔들림 크기는 그대로)
+// ⑥⑦⑧도 12/07부터 고정 크기(P2_FIXED_GAIN)라, 화면은 예전처럼 '재생 크기를 곱한 크기'로 보이게 되돌림(달팽이 흔들림 크기는 그대로).
+// 화면(waveAt)이 재생 크기 programVolume()으로 나누므로 같은 값을 곱함 (12/07 (2차)부터 검사 중엔 고정 −20 dB)
 function part2VisualGain(stage) {
-  if (stage === 'PART2_SENSITIVITY') return Math.pow(10, (P2_CAL_HIGH - 90) / 20) * AudioMix.participantGain();
-  return Math.pow(10, (P2_CAL - 90) / 20) * AudioMix.participantGain() / P2_FIXED_GAIN;
+  if (stage === 'PART2_SENSITIVITY') return Math.pow(10, (P2_CAL_HIGH - 90) / 20) * programVolume();
+  return Math.pow(10, (P2_CAL - 90) / 20) * programVolume() / P2_FIXED_GAIN;
 }
 
 // ⑤만 ① 관람객 볼륨을 곱하지 않는 출구 (part2 믹스 버스와 달팽이 파형 분석기로)
@@ -579,10 +580,11 @@ function octBuffer(tr) {
 
 /* =====================================================================
  * ⑧ 바탕음 귀 · 배음 귀 (ref js/tests/f0.js, Seither-Preisler 외 2007 AAT 줄인 판)
- * AB: 실제 배음은 올라가고 귀가 채우는 바탕음은 내려감. 3쌍 × 두 순서 = 6번, 앞에 듣기만 하는 예시 1번. 다시 듣기 한 번.
+ * AB: 실제 배음은 올라가고 귀가 채우는 바탕음은 내려감. 3쌍 × 두 순서 = 6개 중 무작위 5번(12/07 (2차) 사용자 지시), 다시 듣기 한 번.
+ * 홀수 번이라 바탕음 쪽·배음 쪽 답 수가 같을 수 없고, 한쪽으로만 밀어도 결과가 늘 나옴(예전엔 6번 모두 같은 쪽이면 '·').
  * ===================================================================== */
 
-const F0 = { toneMs: 500, gapMs: 250, rampMs: 10, spl: 60, pairIds: [2, 6, 7], replay: 1 };
+const F0 = { toneMs: 500, gapMs: 250, rampMs: 10, spl: 60, pairIds: [2, 6, 7], trials: 5, replay: 1 };
 const F0_PROF = { a: { lo: [2, 4], hi: [5, 10] }, b: { lo: [3, 6], hi: [7, 14] }, c: { lo: [4, 8], hi: [9, 18] } };
 const F0_PAIRS = [
   { id: 1, p: 'a', iv: '장3도', hi: 250, lo: 200 }, { id: 2, p: 'a', iv: '완전4도', hi: 320, lo: 240 }, { id: 3, p: 'a', iv: '완전5도', hi: 300, lo: 200 },
@@ -595,7 +597,7 @@ const F0_EXAMPLE = { id: 'w1', p: 'a', iv: '완전4도', hi: 360, lo: 270, order
 function f0Logic() {
   const pairs = F0_PAIRS.filter((x) => F0.pairIds.includes(x.id));
   let main;
-  do { main = p2Shuffle(pairs.flatMap((x) => [{ ...x, order: 'AB' }, { ...x, order: 'BA' }]), Math.random); }
+  do { main = p2Shuffle(pairs.flatMap((x) => [{ ...x, order: 'AB' }, { ...x, order: 'BA' }]), Math.random).slice(0, F0.trials); }
   while (main.some((x, k) => k > 0 && main[k - 1].id === x.id)); // 같은 쌍이 붙어 나오지 않게
   const resp = [];
   let i = 0;
@@ -615,9 +617,9 @@ function f0Logic() {
       const F = R.filter((x) => x.mode === 'F0').length, S = R.filter((x) => x.mode === 'SP').length;
       const U = R.length - F - S, n = F + S;
       const up = R.filter((x) => x.key === 'up').length, down = R.filter((x) => x.key === 'down').length;
-      const base = { answers: R, F, S, U, n };
-      if (n < Math.ceil(F0.pairIds.length * 2 * 0.6)) return { ...base, valid: false, reason: 'unsure', code: 'Bx' };
-      if (Math.max(up, down) / n >= 0.875) return { ...base, valid: false, reason: 'oneSide', code: 'Bx' };
+      const base = { answers: R, F, S, U, n, up, down };
+      // 12/07 (2차) 사용자 지시 '코드가 무조건 나오게': 한쪽으로만 답했다고 무효로 하지 않음. 답이 하나도 없을 때만 무효
+      if (n < 1) return { ...base, valid: false, reason: 'unsure', code: 'Bx' };
       const idx = Math.round((F - S) / n * 100);
       const cat = idx >= 50 ? 'f0' : idx <= -50 ? 'spectral' : 'both';
       return { ...base, valid: true, idx, cat, code: 'B' + idx };

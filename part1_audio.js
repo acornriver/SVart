@@ -320,6 +320,7 @@ function goToStep(index, initialVolumeDb) {
   const stage = FLOW_STAGES[index];
   gs.currentStage = stage;
   gs.part1.stepIndex = index;
+  applyProgramVolume(); // ①을 지나면 고정 크기로 (12/07 (2차))
   gs.part1.hasMoved = false;
   applyVoiceGain(); // 안내 크기는 ①과 무관하게 처음 값 그대로 (11/21). 슬라이더 값만 다시 적용
 
@@ -542,7 +543,9 @@ function updateAdjust(stage, dt) {
   const p1 = window.GlobalState.part1;
   stepElapsed += dt;
   p1.hasMoved = movedPath >= cfg.moveThreshold && stepElapsed >= MIN_STEP_SECONDS;
-  if (p1.hasMoved && !voiceCue.confirm && restingAfterAdjust(p1.lastDragAt)) {
+  // 확정 뒤 밈 화면(2초) 동안에도 단계는 아직 그대로라, 예전엔 여기서 '길게 눌러주세요'(m1-3 등)가 새로 시작돼
+  // 다음 화면으로 넘어가며 말머리('아, 이…')가 들렸음 (12/07 (2차) 작가 QC). 전환 중에는 새 안내를 내지 않음
+  if (p1.hasMoved && !voiceCue.confirm && !MemeFX.busy() && restingAfterAdjust(p1.lastDragAt)) {
     voiceCue.confirm = true;
     say(voicePlan(ADJUST_VOICE[stage].confirm));
   }
@@ -605,7 +608,7 @@ function applyAdjustValue(stage) {
   const profile = window.GlobalState.userEQProfile;
   if (stage === 'PART1_VOLUME') {
     profile.masterVolume = dbToGain(adjustValue);
-    masterGain.amp(profile.masterVolume, 0.05);
+    applyProgramVolume();
   } else if (stage === 'PART1_LOW') {
     profile.lowShelf.gain = adjustValue;
     applyEQ();
@@ -649,6 +652,32 @@ function smoothFilterGain(filter, db, tau = 0.012) {
 }
 
 /**
+ * 재생 크기 (12/07 (2차) 사용자 결정): ①에서 고른 크기는 ① 조절 중에만 바로 듣고, ②~⑧ 검사는 모두 고정 크기 −20 dB(① 범위 가운데).
+ * 고른 크기는 감상과 청감 타워에서만: '원래 소리' = 고정 크기, '내 귀' = ①에서 고른 만큼 최대 ±4 dB
+ * (① −40 dB → −4, −20 → 0, 0 → +4, dB로 고르게), 슬라이더 사이는 dB로 고르게.
+ * 크기 차이만 너무 두드러지지 않게(사용자 지시 '최대 4 dB 정도'). ⑤ 고역은 따로 고정(p2FixedOut)
+ */
+const TEST_FIXED_DB = -20;
+const MUSIC_VOLUME_SPREAD_DB = 4;
+function musicVolumeOffsetDb(masterVolume = window.GlobalState.userEQProfile.masterVolume) {
+  const c = PART1_ADJUST.PART1_VOLUME, mid = (c.min + c.max) / 2, half = (c.max - c.min) / 2;
+  const db = 20 * Math.log10(Math.max(1e-4, masterVolume));
+  return Math.max(-1, Math.min(1, (db - mid) / half)) * MUSIC_VOLUME_SPREAD_DB;
+}
+function programVolume() {
+  const gs = window.GlobalState, stage = gs.currentStage;
+  if (stage === 'INIT' || stage === 'NAMED' || stage === 'PART1_VOLUME') return gs.userEQProfile.masterVolume;
+  if (stage === 'MUSIC') {
+    const p1 = gs.part1, mix = typeof p1.eqMix === 'number' ? p1.eqMix : (p1.isBypassed ? 0 : 1);
+    return dbToGain(TEST_FIXED_DB + musicVolumeOffsetDb() * mix);
+  }
+  return dbToGain(TEST_FIXED_DB);
+}
+function applyProgramVolume(ramp = 0.05) {
+  if (masterGain) masterGain.amp(programVolume(), ramp);
+}
+
+/**
  * 5. EQ 적용 + 체감 음량 보정
  */
 function applyEQ() {
@@ -669,9 +698,8 @@ function applyEQ() {
   const holdComp = window.GlobalState.currentStage === 'PART1_LOW';
   const compDb = mix <= 0 || holdComp ? 0 : getLoudnessCompDb(spectrum, mix);
   loudnessComp.amp(dbToGain(compDb), 0.08);
-  // 감상: '원래 소리' 쪽은 크기도 원본(① 최대 = 0 dB), '내 귀' 쪽은 ①에서 고른 크기. 그 사이는 dB로 고르게 (12/07 사용자 지시.
-  // 예전엔 EQ만 빠지고 크기는 ① 그대로라 원래 소리로 밀어도 작게 들렸음). 감상이 아닐 때는 ① 크기 그대로
-  if (masterGain) masterGain.amp(Math.pow(Math.max(1e-4, profile.masterVolume), window.GlobalState.currentStage === 'MUSIC' ? mix : 1), 0.05);
+  // 감상: '원래 소리' = 고정 크기, '내 귀' = ① 선택만큼 ±4 dB, 검사 중엔 고정 크기 (programVolume)
+  applyProgramVolume();
 }
 
 /**

@@ -1,0 +1,444 @@
+[2026-11-29 14:18:02] [server] Even Terminal v0.10.5
+[2026-11-29 14:18:02] [claude] Effective auto-approved tools: Read, Glob, Grep, ToolSearch
+[2026-11-29 14:18:02] [server] Logging to /Users/acornriver/Documents/GitHub/SVart/even-terminal-2026-11-29T05-18-02-724Z.log (level=debug)
+[2026-11-29 14:19:08] [192.168.0.24] 404 GET /?token=REDACTED&defaultProvider=claude 6.2ms
+[2026-11-29 14:19:09] [192.168.0.24] 404 GET /?token=REDACTED&defaultProvider=claude 1.3ms
+[2026-11-29 14:19:20] [192.168.0.24] 404 GET /?token=REDACTED&defaultProvider=claude 1.6ms
+[2026-11-29 14:19:20] [192.168.0.24] 404 GET /?token=REDACTED&defaultProvider=claude 1.1ms
+[2026-11-29 14:19:32] [192.168.0.24] 404 GET /?token=REDACTED&defaultProvider=claude 1.0ms
+[2026-11-29 14:19:34] [192.168.0.24] 404 GET /?token=REDACTED&defaultProvider=claude 1.1ms
+[2026-11-29 14:19:39] [192.168.0.24] 404 GET /?token=REDACTED&defaultProvider=claude 1.2ms
+[2026-11-29 14:20:10] [127.0.0.1] 404 GET / 0.7ms
+[2026-11-29 14:20:10] [auth] 401 GET /api/health (ip=127.0.0.1)
+[2026-11-29 14:20:10] [127.0.0.1] 401 GET /api/health 2.5ms
+[2026-11-29 14:24:56] [192.168.0.24] 200 GET /api/info 3912.7ms
+[2026-11-29 14:24:59] [192.168.0.24] 200 GET /api/info 267.5ms
+[2026-11-29 14:25:03] [192.168.0.24] 200 GET /api/info 266.3ms
+[2026-11-29 14:25:12] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:25:12] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:25:12] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:25:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:12] [192.168.0.24] 200 GET /api/sessions?provider=codex 11.5ms
+[2026-11-29 14:25:12] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:25:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:12] [192.168.0.24] 200 GET /api/sessions?provider=claude 49.7ms
+[2026-11-29 14:25:13] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:25:13] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:25:13] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:25:13] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:13] [192.168.0.24] 200 GET /api/sessions?provider=codex 6.0ms
+[2026-11-29 14:25:13] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:25:13] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:13] [192.168.0.24] 200 GET /api/sessions?provider=claude 35.4ms
+[2026-11-29 14:25:19] [192.168.0.24] 200 GET /api/info 261.7ms
+[2026-11-29 14:25:23] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:25:23] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:25:23] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:25:23] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:23] [192.168.0.24] 200 GET /api/sessions?provider=codex 10.3ms
+[2026-11-29 14:25:23] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:25:23] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:23] [192.168.0.24] 200 GET /api/sessions?provider=claude 42.4ms
+[2026-11-29 14:25:29] [192.168.0.24] 200 GET /api/info 258.7ms
+[2026-11-29 14:25:33] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:25:33] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:25:33] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:25:33] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:33] [192.168.0.24] 200 GET /api/sessions?provider=codex 13.6ms
+[2026-11-29 14:25:33] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:25:33] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:33] [192.168.0.24] 200 GET /api/sessions?provider=claude 53.1ms
+[2026-11-29 14:25:39] [192.168.0.24] 200 GET /api/info 278.5ms
+[2026-11-29 14:25:43] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:25:43] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:25:43] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:25:43] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:43] [192.168.0.24] 200 GET /api/sessions?provider=codex 12.3ms
+[2026-11-29 14:25:43] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:25:43] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:43] [192.168.0.24] 200 GET /api/sessions?provider=claude 45.5ms
+[2026-11-29 14:25:49] [192.168.0.24] 200 GET /api/info 273.0ms
+[2026-11-29 14:25:53] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:25:53] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:25:53] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:25:53] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:53] [192.168.0.24] 200 GET /api/sessions?provider=codex 10.1ms
+[2026-11-29 14:25:53] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:25:53] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:25:53] [192.168.0.24] 200 GET /api/sessions?provider=claude 41.4ms
+[2026-11-29 14:25:59] [192.168.0.24] 200 GET /api/info 262.7ms
+[2026-11-29 14:26:03] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:26:03] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:26:03] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:26:03] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:03] [192.168.0.24] 200 GET /api/sessions?provider=codex 7.5ms
+[2026-11-29 14:26:03] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:26:03] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:03] [192.168.0.24] 200 GET /api/sessions?provider=claude 43.5ms
+[2026-11-29 14:26:09] [192.168.0.24] 200 GET /api/info 265.8ms
+[2026-11-29 14:26:13] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:26:13] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:26:13] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:26:13] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:13] [192.168.0.24] 200 GET /api/sessions?provider=codex 4.0ms
+[2026-11-29 14:26:13] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:26:13] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:13] [192.168.0.24] 200 GET /api/sessions?provider=claude 29.1ms
+[2026-11-29 14:26:19] [192.168.0.24] 200 GET /api/info 293.2ms
+[2026-11-29 14:26:23] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:26:23] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:26:23] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:26:23] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:23] [192.168.0.24] 200 GET /api/sessions?provider=codex 11.6ms
+[2026-11-29 14:26:23] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:26:23] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:23] [192.168.0.24] 200 GET /api/sessions?provider=claude 46.0ms
+[2026-11-29 14:26:29] [192.168.0.24] 200 GET /api/info 265.4ms
+[2026-11-29 14:26:33] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:26:33] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:26:33] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:26:33] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:33] [192.168.0.24] 200 GET /api/sessions?provider=codex 13.2ms
+[2026-11-29 14:26:33] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:26:33] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:33] [192.168.0.24] 200 GET /api/sessions?provider=claude 51.2ms
+[2026-11-29 14:26:39] [192.168.0.24] 200 GET /api/info 255.9ms
+[2026-11-29 14:26:43] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:26:43] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:26:43] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:26:43] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:43] [192.168.0.24] 200 GET /api/sessions?provider=codex 13.4ms
+[2026-11-29 14:26:43] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:26:43] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:43] [192.168.0.24] 200 GET /api/sessions?provider=claude 45.6ms
+[2026-11-29 14:26:49] [192.168.0.24] 200 GET /api/info 261.9ms
+[2026-11-29 14:26:53] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:26:53] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:26:53] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:26:53] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:53] [192.168.0.24] 200 GET /api/sessions?provider=codex 9.6ms
+[2026-11-29 14:26:53] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:26:53] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:26:53] [192.168.0.24] 200 GET /api/sessions?provider=claude 44.3ms
+[2026-11-29 14:26:59] [192.168.0.24] 200 GET /api/info 260.5ms
+[2026-11-29 14:27:02] [sse] Client connected request=/api/events?token=REDACTED&sessionId=20954cfa-2705-426a-a5cf-c5e978ea1f06 session=20954cfa-2705-426a-a5cf-c5e978ea1f06 (session clients: 1, total: 1)
+[2026-11-29 14:27:02] [192.168.0.24] 200 GET /api/sessions/20954cfa-2705-426a-a5cf-c5e978ea1f06/history?limit=10&provider=claude 142.0ms
+[2026-11-29 14:27:09] [192.168.0.24] 200 GET /api/info 263.4ms
+[2026-11-29 14:27:12] [192.168.0.24] 200 GET /api/sessions?provider=claude 38.7ms
+[2026-11-29 14:27:12] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:27:12] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:27:12] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:27:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:12] [192.168.0.24] 200 GET /api/sessions?provider=codex 3.4ms
+[2026-11-29 14:27:12] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:27:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:19] [192.168.0.24] 200 GET /api/info 259.2ms
+[2026-11-29 14:27:22] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:27:22] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:27:22] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:27:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:22] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.6ms
+[2026-11-29 14:27:22] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:27:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:22] [192.168.0.24] 200 GET /api/sessions?provider=claude 43.7ms
+[2026-11-29 14:27:29] [192.168.0.24] 200 GET /api/info 268.5ms
+[2026-11-29 14:27:32] [192.168.0.24] 200 GET /api/sessions?provider=claude 39.9ms
+[2026-11-29 14:27:32] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:27:32] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:27:32] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:27:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:32] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.9ms
+[2026-11-29 14:27:32] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:27:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:39] [192.168.0.24] 200 GET /api/info 258.4ms
+[2026-11-29 14:27:42] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:27:42] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:27:42] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:27:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:42] [192.168.0.24] 200 GET /api/sessions?provider=codex 3.0ms
+[2026-11-29 14:27:42] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:27:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:42] [192.168.0.24] 200 GET /api/sessions?provider=claude 43.5ms
+[2026-11-29 14:27:49] [192.168.0.24] 200 GET /api/info 261.3ms
+[2026-11-29 14:27:52] [192.168.0.24] 200 GET /api/sessions?provider=claude 30.2ms
+[2026-11-29 14:27:52] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:27:52] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:27:52] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:27:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:52] [192.168.0.24] 200 GET /api/sessions?provider=codex 1.8ms
+[2026-11-29 14:27:52] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:27:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:27:59] [192.168.0.24] 200 GET /api/info 294.2ms
+[2026-11-29 14:28:02] [192.168.0.24] 200 GET /api/sessions?provider=claude 39.6ms
+[2026-11-29 14:28:02] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:28:02] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:28:02] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:28:02] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:02] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.5ms
+[2026-11-29 14:28:02] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:28:02] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:09] [192.168.0.24] 200 GET /api/info 280.1ms
+[2026-11-29 14:28:12] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:28:12] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:28:12] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:28:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:12] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.3ms
+[2026-11-29 14:28:12] [192.168.0.24] 200 GET /api/sessions?provider=claude 44.4ms
+[2026-11-29 14:28:12] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:28:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:19] [192.168.0.24] 200 GET /api/info 286.2ms
+[2026-11-29 14:28:22] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:28:22] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:28:22] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:28:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:22] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.9ms
+[2026-11-29 14:28:22] [192.168.0.24] 200 GET /api/sessions?provider=claude 41.3ms
+[2026-11-29 14:28:22] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:28:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:29] [192.168.0.24] 200 GET /api/info 267.2ms
+[2026-11-29 14:28:32] [192.168.0.24] 200 GET /api/sessions?provider=claude 30.2ms
+[2026-11-29 14:28:32] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:28:32] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:28:32] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:28:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:32] [192.168.0.24] 200 GET /api/sessions?provider=codex 3.3ms
+[2026-11-29 14:28:32] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:28:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:39] [192.168.0.24] 200 GET /api/info 326.2ms
+[2026-11-29 14:28:42] [192.168.0.24] 200 GET /api/sessions?provider=claude 28.7ms
+[2026-11-29 14:28:42] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:28:42] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:28:42] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:28:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:42] [192.168.0.24] 200 GET /api/sessions?provider=codex 3.2ms
+[2026-11-29 14:28:42] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:28:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:49] [192.168.0.24] 200 GET /api/info 280.9ms
+[2026-11-29 14:28:52] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:28:52] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:28:52] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:28:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:52] [192.168.0.24] 200 GET /api/sessions?provider=codex 6.1ms
+[2026-11-29 14:28:52] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:28:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:28:52] [192.168.0.24] 200 GET /api/sessions?provider=claude 50.7ms
+[2026-11-29 14:28:59] [192.168.0.24] 200 GET /api/info 272.1ms
+[2026-11-29 14:29:02] [192.168.0.24] 200 GET /api/sessions?provider=claude 31.9ms
+[2026-11-29 14:29:02] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:29:02] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:29:02] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:29:02] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:02] [192.168.0.24] 200 GET /api/sessions?provider=codex 5.3ms
+[2026-11-29 14:29:02] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:29:02] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:09] [192.168.0.24] 200 GET /api/info 284.2ms
+[2026-11-29 14:29:12] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:29:12] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:29:12] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:29:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:12] [192.168.0.24] 200 GET /api/sessions?provider=codex 4.0ms
+[2026-11-29 14:29:12] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:29:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:12] [192.168.0.24] 200 GET /api/sessions?provider=claude 46.8ms
+[2026-11-29 14:29:19] [192.168.0.24] 200 GET /api/info 443.6ms
+[2026-11-29 14:29:22] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:29:22] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:29:22] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:29:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:22] [192.168.0.24] 200 GET /api/sessions?provider=codex 8.8ms
+[2026-11-29 14:29:22] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:29:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:22] [192.168.0.24] 200 GET /api/sessions?provider=claude 52.6ms
+[2026-11-29 14:29:29] [192.168.0.24] 200 GET /api/info 269.9ms
+[2026-11-29 14:29:32] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:29:32] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:29:32] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:29:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:32] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.5ms
+[2026-11-29 14:29:32] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:29:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:32] [192.168.0.24] 200 GET /api/sessions?provider=claude 42.7ms
+[2026-11-29 14:29:39] [192.168.0.24] 200 GET /api/info 302.5ms
+[2026-11-29 14:29:42] [192.168.0.24] 200 GET /api/sessions?provider=claude 34.4ms
+[2026-11-29 14:29:42] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:29:42] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:29:42] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:29:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:42] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.6ms
+[2026-11-29 14:29:42] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:29:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:49] [192.168.0.24] 200 GET /api/info 277.7ms
+[2026-11-29 14:29:52] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:29:52] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:29:52] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:29:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:52] [192.168.0.24] 200 GET /api/sessions?provider=codex 1.7ms
+[2026-11-29 14:29:52] [192.168.0.24] 200 GET /api/sessions?provider=claude 30.9ms
+[2026-11-29 14:29:52] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:29:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:29:59] [192.168.0.24] 200 GET /api/info 300.4ms
+[2026-11-29 14:30:02] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:30:02] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:30:02] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:30:02] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:02] [192.168.0.24] 200 GET /api/sessions?provider=codex 3.1ms
+[2026-11-29 14:30:02] [192.168.0.24] 200 GET /api/sessions?provider=claude 34.5ms
+[2026-11-29 14:30:02] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:30:02] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:09] [192.168.0.24] 200 GET /api/info 269.3ms
+[2026-11-29 14:30:12] [192.168.0.24] 200 GET /api/sessions?provider=claude 29.5ms
+[2026-11-29 14:30:12] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:30:12] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:30:12] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:30:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:12] [192.168.0.24] 200 GET /api/sessions?provider=codex 1.6ms
+[2026-11-29 14:30:12] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:30:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:19] [192.168.0.24] 200 GET /api/info 262.2ms
+[2026-11-29 14:30:22] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:30:22] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:30:22] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:30:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:22] [192.168.0.24] 200 GET /api/sessions?provider=codex 11.4ms
+[2026-11-29 14:30:22] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:30:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:22] [192.168.0.24] 200 GET /api/sessions?provider=claude 49.3ms
+[2026-11-29 14:30:29] [192.168.0.24] 200 GET /api/info 258.7ms
+[2026-11-29 14:30:32] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:30:32] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:30:32] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:30:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:32] [192.168.0.24] 200 GET /api/sessions?provider=codex 11.5ms
+[2026-11-29 14:30:32] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:30:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:32] [192.168.0.24] 200 GET /api/sessions?provider=claude 50.7ms
+[2026-11-29 14:30:39] [192.168.0.24] 200 GET /api/info 272.4ms
+[2026-11-29 14:30:42] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:30:42] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:30:42] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:30:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:42] [192.168.0.24] 200 GET /api/sessions?provider=codex 3.9ms
+[2026-11-29 14:30:42] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:30:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:42] [192.168.0.24] 200 GET /api/sessions?provider=claude 46.0ms
+[2026-11-29 14:30:49] [192.168.0.24] 200 GET /api/info 356.9ms
+[2026-11-29 14:30:52] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:30:52] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:30:52] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:30:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:52] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.5ms
+[2026-11-29 14:30:52] [192.168.0.24] 200 GET /api/sessions?provider=claude 38.6ms
+[2026-11-29 14:30:52] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:30:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:30:59] [192.168.0.24] 200 GET /api/info 314.4ms
+[2026-11-29 14:31:02] [192.168.0.24] 200 GET /api/sessions?provider=claude 21.3ms
+[2026-11-29 14:31:02] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:31:02] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:31:02] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:31:02] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:02] [192.168.0.24] 200 GET /api/sessions?provider=codex 7.7ms
+[2026-11-29 14:31:02] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:31:02] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:09] [192.168.0.24] 200 GET /api/info 285.4ms
+[2026-11-29 14:31:12] [192.168.0.24] 200 GET /api/sessions?provider=claude 20.3ms
+[2026-11-29 14:31:12] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:31:12] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:31:12] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:31:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:12] [192.168.0.24] 200 GET /api/sessions?provider=codex 8.3ms
+[2026-11-29 14:31:12] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:31:12] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:19] [192.168.0.24] 200 GET /api/info 265.8ms
+[2026-11-29 14:31:22] [192.168.0.24] 200 GET /api/sessions?provider=claude 39.4ms
+[2026-11-29 14:31:22] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:31:22] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:31:22] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:31:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:22] [192.168.0.24] 200 GET /api/sessions?provider=codex 1.9ms
+[2026-11-29 14:31:22] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:31:22] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:29] [192.168.0.24] 200 GET /api/info 259.0ms
+[2026-11-29 14:31:32] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:31:32] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:31:32] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:31:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:32] [192.168.0.24] 200 GET /api/sessions?provider=codex 4.9ms
+[2026-11-29 14:31:32] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:31:32] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:32] [192.168.0.24] 200 GET /api/sessions?provider=claude 43.8ms
+[2026-11-29 14:31:39] [192.168.0.24] 200 GET /api/info 264.0ms
+[2026-11-29 14:31:42] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:31:42] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:31:42] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:31:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:42] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.2ms
+[2026-11-29 14:31:42] [192.168.0.24] 200 GET /api/sessions?provider=claude 37.5ms
+[2026-11-29 14:31:42] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:31:42] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:49] [192.168.0.24] 200 GET /api/info 265.5ms
+[2026-11-29 14:31:52] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:31:52] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:31:52] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:31:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:52] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.2ms
+[2026-11-29 14:31:52] [192.168.0.24] 200 GET /api/sessions?provider=claude 37.2ms
+[2026-11-29 14:31:52] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:31:52] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:31:57] [sse] Client connected request=/api/events?token=REDACTED&sessionId=bb316a81-b82a-491b-a48f-97111164aa0a session=bb316a81-b82a-491b-a48f-97111164aa0a (session clients: 1, total: 2)
+[2026-11-29 14:31:57] [192.168.0.24] 200 GET /api/sessions/bb316a81-b82a-491b-a48f-97111164aa0a/history?limit=10&provider=claude 42.7ms
+[2026-11-29 14:31:59] [192.168.0.24] 200 GET /api/info 256.3ms
+[2026-11-29 14:32:07] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:32:07] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:32:07] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:32:07] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:32:07] [192.168.0.24] 200 GET /api/sessions?provider=codex 7.4ms
+[2026-11-29 14:32:07] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:32:07] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:32:07] [192.168.0.24] 200 GET /api/sessions?provider=claude 32.4ms
+[2026-11-29 14:32:08] [sse] Client disconnected (total: 1)
+[2026-11-29 14:32:08] [sse] Client disconnected (total: 0)
+[2026-11-29 14:32:50] [192.168.0.24] 200 GET /api/info 242.6ms
+[2026-11-29 14:32:50] [192.168.0.24] 200 GET /api/info 243.3ms
+[2026-11-29 14:32:50] [192.168.0.24] 200 GET /api/sessions?provider=claude 13.0ms
+[2026-11-29 14:32:50] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:32:50] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:32:50] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:32:50] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:32:50] [192.168.0.24] 200 GET /api/sessions?provider=codex 1.3ms
+[2026-11-29 14:32:50] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:32:50] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:32:51] [192.168.0.24] 200 GET /api/sessions?provider=claude 12.0ms
+[2026-11-29 14:32:51] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:32:51] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:32:51] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:32:51] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:32:51] [192.168.0.24] 200 GET /api/sessions?provider=codex 1.3ms
+[2026-11-29 14:32:51] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:32:51] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:33:00] [192.168.0.24] 200 GET /api/info 260.1ms
+[2026-11-29 14:33:01] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:33:01] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:33:01] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:33:01] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:33:01] [192.168.0.24] 200 GET /api/sessions?provider=codex 4.4ms
+[2026-11-29 14:33:01] [192.168.0.24] 200 GET /api/sessions?provider=claude 38.6ms
+[2026-11-29 14:33:01] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:33:01] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:33:10] [192.168.0.24] 200 GET /api/info 281.3ms
+[2026-11-29 14:33:11] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:33:11] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:33:11] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:33:11] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:33:11] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.5ms
+[2026-11-29 14:33:11] [192.168.0.24] 200 GET /api/sessions?provider=claude 39.6ms
+[2026-11-29 14:33:11] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:33:11] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:33:20] [192.168.0.24] 200 GET /api/info 381.4ms
+[2026-11-29 14:33:21] [192.168.0.24] 200 GET /api/sessions?provider=claude 27.7ms
+[2026-11-29 14:33:21] [codex] app-server starting on ws://127.0.0.1:8765
+[2026-11-29 14:33:21] [codex] ERROR: Failed to start codex app-server: spawn codex ENOENT
+[2026-11-29 14:33:21] [codex] ERROR: Codex provider will not work in this environment.
+[2026-11-29 14:33:21] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).
+[2026-11-29 14:33:21] [192.168.0.24] 200 GET /api/sessions?provider=codex 2.0ms
+[2026-11-29 14:33:21] [codex] ERROR: codex app-server exited with code -2
+[2026-11-29 14:33:21] [codex] NOTE: This is harmless if you only intend to use Claude (or providers other than Codex).

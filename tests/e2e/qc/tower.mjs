@@ -98,10 +98,11 @@ if (MODE === 'mobile-prod' || MODE === 'mobile-local') {
   const g = () => b.ev("({ own: comparison.chains.own.mix.gain.value, other: comparison.chains.other.mix.gain.value })");
   const c2 = await g();
   note(c.mix === 1 && !!c.sel && c.slider && c.playing && c2.other > 0.9 && c2.own < 0.1, `${MODE}: 다른 달팽이를 고르면 그 귀로 재생, 슬라이더 켜짐 (${c.sel}, 오른쪽 '${c.right}', 내 귀 ${c2.own.toFixed(2)} / 다른 귀 ${c2.other.toFixed(2)})`);
-  // 12/07: 두 귀의 ① 크기 차이(volDb)를 상대로 반영 (내 귀 0 dB, 다른 귀 = 그 사람 − 나, 위로는 +12 dB까지)
+  // 12/07 (2차): 귀마다 ① 크기를 −20 dB 기준 ±4 dB로 맵핑, 내 귀 0 dB, 다른 귀 = 맵핑 차이(최대 ±4 dB)
   await sleep(300);
   const vol = await b.ev("({ own: comparison.chains.own.volume.gain.value, other: comparison.chains.other.volume.gain.value, mine: own.profile.volDb, theirs: selected.profile.volDb })");
-  const wantDb = Number.isFinite(vol.mine) && Number.isFinite(vol.theirs) ? Math.min(12, Math.max(-40, Math.min(0, vol.theirs)) - Math.max(-40, Math.min(0, vol.mine))) : 0;
+  const map = (v) => Math.max(-1, Math.min(1, (Math.max(-40, Math.min(0, v)) + 20) / 20)) * 4;
+  const wantDb = Number.isFinite(vol.mine) && Number.isFinite(vol.theirs) ? Math.max(-4, Math.min(4, map(vol.theirs) - map(vol.mine))) : 0;
   note(Math.abs(vol.own - 1) < 1e-3 && Math.abs(20 * Math.log10(vol.other) - wantDb) < 0.1, `${MODE}: 귀별 크기 차이 반영 (나 ${vol.mine?.toFixed?.(1)} dB, 그 사람 ${vol.theirs?.toFixed?.(1)} dB → 다른 귀 ${(20 * Math.log10(vol.other)).toFixed(1)} dB)`);
   const slide = async (v) => { await b.ev(`(() => { const s = document.getElementById('ear-mix'); s.value = ${v}; s.dispatchEvent(new Event('input', { bubbles: true })); })()`); await sleep(400); return g(); };
   const half = await slide(0.5);

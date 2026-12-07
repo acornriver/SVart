@@ -1,5 +1,6 @@
 // 방치 리셋(모든 단계), 음성 끄기, 화면 크기 변화(주소창), 세로 화면
 import { launch, visitor, sleep } from './lib.mjs';
+import { execSync } from 'node:child_process';
 const mode = process.argv[3];
 const notes = [];
 const note = (ok, text) => { notes.push((ok ? 'ok   ' : 'FAIL ') + text); console.log((ok ? '  ok   ' : '  FAIL ') + text); };
@@ -98,6 +99,152 @@ if (mode === 'wonwoori') {
     } }); } catch (e) { if (!(e instanceof Stop)) throw e; }
     console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
   }
+} else if (mode === 'volume') {
+  // 12/07 (2차) 사용자 결정: ①에서 고른 크기는 ① 조절 중에만, ②~⑧은 고정 −20 dB. 감상 '원래 소리' = −20 dB, '내 귀' = ± 최대 4 dB.
+  // 안내(말소리)는 −3 dB. ⑧은 5번이고 한쪽으로만 밀어도 결과(코드 글자)가 나옴
+  const db = (g) => 20 * Math.log10(Math.max(1e-9, g));
+  for (const [pick, side] of [[-40, 0.9], [0, 0.1]]) {
+    const c = await launch(process.argv[2] + '-' + (pick ? 'quiet' : 'loud'), {});
+    const realRandom = Math.random;
+    const master = async () => { await sleep(350); return db(await c.ev('masterGain.output.gain.value')); };
+    const fixed = async (s) => { const m = await master(); note(Math.abs(m + 20) < 0.3, `① ${pick} dB 관람객: ${s} 재생 크기 ${m.toFixed(1)} dB = 고정 −20 dB`); };
+    const hooks = {
+      PART1_VOLUME: async () => { const m = await master(), v = db(await c.ev('GlobalState.userEQProfile.masterVolume')); note(Math.abs(m - v) < 0.3, `① 조절 중에는 고른 크기 그대로 (${m.toFixed(1)} dB)`); },
+      // ①을 이 크기로 고른 셈 치고(재생 크기에 바로 걸지 않음) ②부터 고정인지 봄
+      PART1_LOW: async () => { await c.ev(`GlobalState.userEQProfile.masterVolume = dbToGain(${pick})`); await fixed('②'); }, PART1_HIGH: () => fixed('③'), PART1_REGISTER: () => fixed('④'),
+      PART2_CENTER: async () => {
+        await fixed('⑥');
+        const p2 = await c.ev('[p2Out().gain.value, P2_FIXED_GAIN]'); note(Math.abs(p2[0] - p2[1]) < 1e-6, `⑥⑦⑧ Part 2 버스 = 고정 ${db(p2[1]).toFixed(1)} dB`);
+        const v = await c.ev('voiceBus ? [voiceBus.gain.value, voiceGain()] : null');
+        note(v && Math.abs(db(v[0]) - db(v[1]) + 3) < 0.2, `안내 말소리 버스 = 효과음 기준보다 −3 dB (${v && (db(v[0]) - db(v[1])).toFixed(2)} dB)`);
+      },
+      PART2_PITCH: async () => { Math.random = () => side; }, // ⑧ 다섯 번 모두 같은 쪽으로 밂
+      RESULT_START: async () => {
+        Math.random = realRandom;
+        const r = await c.ev('({ n: GlobalState.psychoProfile.raw.f0.answers.length, keys: GlobalState.psychoProfile.raw.f0.answers.map(a => a.key).join(), mode: GlobalState.psychoProfile.pitchMode, code: getFullEarCode(GlobalState.userEQProfile, GlobalState.psychoProfile) })');
+        note(r.n === 5 && !!r.mode && !/·\(/.test(r.code), `⑧ 5번 모두 한쪽(${r.keys})이어도 결과 ${r.mode}, 코드 ${r.code}`);
+      },
+      MUSIC: async () => {
+        const want = -20 + Math.max(-1, Math.min(1, (pick + 20) / 20)) * 4;
+        await c.ev('setResultEqMix(1)'); let m = await master(); note(Math.abs(m - want) < 0.3, `감상 '내 귀' ${m.toFixed(1)} dB = −20 ${want >= -20 ? '+' : '−'} ${Math.abs(want + 20).toFixed(0)} dB`);
+        await c.ev('setResultEqMix(0)'); m = await master(); note(Math.abs(m + 20) < 0.3, `감상 '원래 소리' ${m.toFixed(1)} dB = 고정 −20 dB`);
+        await c.ev('setResultEqMix(0.5)'); m = await master(); note(Math.abs(m - (want - 20) / 2) < 0.3, `슬라이더 가운데 ${m.toFixed(1)} dB (dB로 고르게)`);
+        throw new Stop();
+      }
+    };
+    try { await visitor(c, hooks); } catch (e) { if (!(e instanceof Stop)) throw e; }
+    Math.random = realRandom;
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
+} else if (mode === 'restart') {
+  // 12/07 (2차): 감상 영상이 오류로 멈추면 다시 불러옴(예전엔 검은 화면으로 남음), QR 화면에서 원우리 방향 파일을 미리 놓음,
+  // 다음 관람객이 제목을 누르면 바로 시작
+  const c = await launch(process.argv[2], { touch: true });
+  const vid = (k) => c.ev(`(() => { const v = backdropVideos['${k}']; return { err: !!v.error, rs: v.readyState, paused: v.paused, t: v.currentTime }; })()`);
+  await visitor(c, {
+    MUSIC: async () => {
+      await c.ev('selectTourPlace(3)'); await sleep(1500);
+      note((await vid('water')).t > 0.3, '당현천 영상 재생');
+      await c.ev(`backdropVideos.water.src = 'data:video/mp4;base64,AAAA'`); await sleep(800);
+      note((await vid('water')).err, '망가진 영상 → 오류 상태');
+      await c.until("!backdropVideos.water.error && !backdropVideos.water.paused && backdropVideos.water.currentTime > 0.3", 8000);
+      note(true, '오류 난 당현천 영상이 몇 초 안에 원래 주소로 다시 재생');
+      await c.ev('selectTourPlace(0)'); await sleep(500);
+      await c.ev('setWonwooriDirection(90)'); await c.until('wonwoori.az === 90 || (!!wonwoori.pending && wonwoori.pending.az === 90)', 20000); await sleep(500);
+    },
+    CARD: async () => {
+      await sleep(300);
+      note(await c.ev('wonwoori.az === 0 && wonwoori.mids === null && sampleSources.wonwoori === wonwoori.base'), 'QR 화면이 뜨면 원우리 방향 파일을 미리 놓음(정면만 남김)');
+    }
+  });
+  await c.until("!!document.querySelector('.intro:not(.started):not(.gone) .title-btn')");
+  await sleep(300);
+  const t0 = await c.ev(`(() => { window.__clickAt = null; document.querySelector('.intro').addEventListener('click', () => { __clickAt = performance.now(); }, { once: true, capture: true }); return performance.now(); })()`);
+  await c.tap(await c.center('.intro .title-btn')); await sleep(600);
+  const r = await c.ev(`({ d: __clickAt && __clickAt - ${t0}, stage: GlobalState.currentStage })`);
+  note(r.d !== null && r.d < 300 && r.stage === 'NAMED', `다음 관람객 제목 터치 → ${Math.round(r.d)} ms 만에 시작 (${r.stage})`);
+  console.log('errors:', c.errors.length ? c.errors : 'none'); c.close();
+} else if (mode === 'memevoice') {
+  // 12/07 (2차) 작가 QC: ①에서 안내 중(m1-1·m1-3) 꾹 눌러 넘기면 다음 화면에서 앞 화면 안내 말머리가 들림.
+  // 원인: 확정 뒤 밈 화면 동안 단계가 그대로라 확정 안내(m1-3)가 새로 시작됨. 전환 중에는 어떤 안내도 시작하지 않아야 함
+  for (const lang of ['ko', 'en']) {
+    const c = await launch(process.argv[2] + '-' + lang, { lang });
+    const watch = async (label) => {
+      const seen = new Set(); const t = Date.now();
+      await c.until('MemeFX.busy()', 3000);
+      while (await c.ev('MemeFX.busy()') && Date.now() - t < 6000) { const v = await c.ev('voiceNow'); if (v) seen.add(v); await sleep(50); }
+      const next = await c.ev('[GlobalState.currentStage, voiceNow]');
+      note(seen.size === 0, `${lang} ${label}: 밈 화면 동안 안내 없음 (${JSON.stringify([...seen])}), 다음 화면 첫 안내 ${next[1]} (${next[0]})`);
+    };
+    const hooks = {
+      PART1_VOLUME: async () => {
+        // 첫 안내(m1-1) 중에 쓸고 바로 꾹 → 확정. 그 뒤 쉬는 동안 m1-3이 나올 조건(1.5초)이 밈 화면 안에서 채워짐
+        await c.drag(0, -200); await c.drag(0, 160);
+        note(await c.ev('voiceBusy()'), `${lang}: 안내가 나오는 중에 꾹 눌러 넘김 (${await c.ev('voiceNow')})`);
+        await c.confirm(); await watch('① → ②');
+      },
+      PART1_REGISTER: async () => {
+        await c.until('!GlobalState.part1.register.isAutoPlaying'); await c.ready();
+        await c.tap((await c.targets()).spots[1]); await c.until('GlobalState.part1.register.playingCard < 0');
+        await c.confirm(); await watch('④ → ⑤');
+        throw new Stop();
+      }
+    };
+    try { await visitor(c, hooks); } catch (e) { if (!(e instanceof Stop)) throw e; }
+    console.log('errors:', c.errors.length ? c.errors : 'none'); c.close(); await sleep(500);
+  }
+} else if (mode === 'memrelease') {
+  // 12/07 (2차) 작가 요청: 원우리 6곡 모핑(정면 + 사이 4 + 내 방향)은 그대로 두고, QR·크레딧 화면에서 방향 파일들을 놓는(램 비우기) 동작이 문제없는지.
+  // 관람객 3명 연속: 감상에서 원우리 층이 다 울리는지 → QR 화면에서 정면만 남기고 놓는지 → 다음 관람객도 다시 받아 6층으로 우는지, 메모리가 쌓이지 않는지
+  const c = await launch(process.argv[2], {});
+  const rssMb = () => { // 이 크롬과 자식 프로세스(렌더러·오디오) 메모리 합
+    const rows = execSync('ps -axo pid=,ppid=,rss=').toString().trim().split('\n').map(l => l.trim().split(/\s+/).map(Number));
+    const kids = new Set([c.pid]); let grew = true;
+    while (grew) { grew = false; for (const [pid, ppid] of rows) if (kids.has(ppid) && !kids.has(pid)) { kids.add(pid); grew = true; } }
+    return Math.round(rows.filter(([pid]) => kids.has(pid)).reduce((a, [, , rss]) => a + rss, 0) / 1024);
+  };
+  const gcRss = async () => { await c.ev('typeof gc === "function" && (gc(), gc())'); await sleep(1500); await c.ev('typeof gc === "function" && gc()'); await sleep(500); return rssMb(); };
+  const rows = [];
+  for (let k = 0; k < 3; k++) {
+    const want = [60, 295, 120][k];
+    const row = { visitor: k + 1, az: want };
+    await visitor(c, {
+      PART2_EAR: async () => { // ⑥ 결과 대신 이 방향으로(사이 방향이 많이 생기게)
+        await c.ev(`setWonwooriDirection(${want})`);
+        await c.until(`wonwoori.az === ${want} && wonwoori.mids && wonwoori.mids.for === ${want} && wonwooriMidAzs(${want}).every(a => wonwoori.mids.buffers[a])`, 60000);
+      },
+      MUSIC: async () => {
+        await c.tap((await c.targets()).tracks[0]); await sleep(1500);
+        const n = await c.ev('tourAudio && tourAudio.layers ? tourAudio.layers.length : 0'), want6 = 2 + await c.ev(`wonwooriMidAzs(${want}).length`);
+        note(n === want6 && n >= 4, `관람객 ${k + 1}: 감상 원우리 ${want}° 층 ${n}개가 함께 울림 (정면 + 사이 ${n - 2} + 내 방향)`);
+        await c.ev('setResultEqMix(0.5)'); await sleep(400);
+        note(await c.ev('!!tourAudio && !tourAudio.ended && tourAudio.layers.some(l => l.gain.gain.value > 0.01)'), `관람객 ${k + 1}: 슬라이더 가운데에서도 소리 남`);
+        row.musicMb = await gcRss();
+        // 보내기 (빠른 모드 도우미는 곡을 짧은 가짜로 바꾸므로 직접 보냄)
+        await c.ev('window.__dirFile = sampleSources.wonwoori; sendToTower()');
+        await c.until('towerCard && !towerCard.hidden', 15000);
+        await sleep(2200); // 앞 파일은 1.5초 뒤 치움
+        const st = await c.ev(`({ az: wonwoori.az, mids: wonwoori.mids, pending: !!wonwoori.pending, base: sampleSources.wonwoori === wonwoori.base,
+          baseOk: !!(wonwoori.base && wonwoori.base.buffer), oldGone: __dirFile !== wonwoori.base && !__dirFile.buffer, tour: !!tourAudio, card: !towerCard.hidden })`);
+        note(st.az === 0 && st.mids === null && !st.pending && st.base && st.baseOk && st.oldGone && !st.tour && st.card,
+          `관람객 ${k + 1}: QR·크레딧 화면에서 방향·사이 파일을 놓고 정면만 남김 ${JSON.stringify(st)}`);
+        row.cardMb = await gcRss();
+        await c.ev('towerCard.querySelector(".tower-home").click()');
+      }
+    }, { send: false });
+    await c.until("GlobalState.currentStage === 'INIT'", 10000);
+    row.initMb = await gcRss();
+    rows.push(row); console.log('  mem', JSON.stringify(row));
+  }
+  note(rows.every(r => r.cardMb < r.musicMb), `QR 화면에서 메모리가 줄어듦 (${rows.map(r => r.musicMb + '→' + r.cardMb + ' MB').join(', ')})`);
+  note(rows[2].initMb - rows[0].initMb < 150, `관람객 3명 뒤 첫 화면 메모리 증가 ${rows[2].initMb - rows[0].initMb} MB (150 MB 미만이면 쌓이지 않음)`);
+  // 다음 관람객이 바로 시작되는지
+  await c.until("!!document.querySelector('.intro:not(.started):not(.gone) .title-btn')"); await sleep(300);
+  const t0 = await c.ev(`(() => { window.__clickAt = null; document.querySelector('.intro').addEventListener('click', () => { __clickAt = performance.now(); }, { once: true, capture: true }); return performance.now(); })()`);
+  await c.tap(await c.center('.intro .title-btn')); await sleep(600);
+  const r = await c.ev(`({ d: __clickAt && __clickAt - ${t0}, stage: GlobalState.currentStage })`);
+  note(r.d !== null && r.d < 300 && r.stage === 'NAMED', `4번째 관람객 제목 터치 → ${Math.round(r.d)} ms 만에 시작`);
+  console.log('errors:', c.errors.length ? c.errors : 'none'); c.close();
 } else if (mode === 'musicsend') {
   // 12/04 원우리 작가 요청: 감상 중에는 방치 초기화 없음, 맨 아래 버튼으로 언제든 QR·크레딧. ⑧ 안내 두 줄 같은 모양
   for (const [lang, touch, h] of [['ko', false, 768], ['en', true, 768], ['en', false, 704]]) {
@@ -159,7 +306,7 @@ if (mode === 'wonwoori') {
     note(true, `⑤ 크기 곡선(dB): ${shape.map(([f, d]) => (f / 1000) + 'k ' + d).join(', ')}`);
     try { await visitor(c, { PART2_SENSITIVITY: async () => {
       await c.until("GlobalState.part2.phase === 'adjusting' && !!sensOsc", 30000); await sleep(300);
-      const r = await c.ev("(() => { const f = sensOsc.osc.frequency.value; return { f, g: sensOsc.g.gain.value, want: sensAmp(f), fixed: part2FixedBus.gain.value, part: AudioMix.participantGain() }; })()");
+      const r = await c.ev("(() => { const f = sensOsc.osc.frequency.value; return { f, g: sensOsc.g.gain.value, want: sensAmp(f), fixed: part2FixedBus.gain.value, part: programVolume() }; })()");
       const p2 = await c.ev('[p2Out().gain.value, P2_FIXED_GAIN, 20 * Math.log10(P2_FIXED_GAIN)]');
       note(Math.abs(p2[0] - p2[1]) < 1e-6, `⑥⑦⑧ 출력 = 고정 크기 ${p2[2].toFixed(1)} dB (① 볼륨 무관, 12/07)`);
       note(Math.abs(r.g - r.want) < r.want * 0.02 && r.fixed === 1, `⑤ ${Math.round(r.f)} Hz 크기 ${(20 * Math.log10(r.g)).toFixed(1)} dBFS = 65 dB SPL + 곡선 − P2_CAL 고역, ① 볼륨(${(20 * Math.log10(r.part)).toFixed(1)} dB)은 안 곱함`);

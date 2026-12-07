@@ -486,7 +486,8 @@ function refreshIntroHint() {
 }
 
 function showIntro() {
-  exitFullscreen();
+  // 전체화면은 첫 화면으로 돌아와도 풀지 않음 (12/07 (2차) '다시 처음 화면에서 눌러도 바로 시작 안 함'). 예전엔 돌아올 때 풀고 누를 때 다시 들어가
+  // 아이패드 사파리의 전체화면 전환(화면 크기 바뀜·애니메이션)이 두 번 겹쳐, 전환 중 누름이 묻히거나 인트로가 멈칫할 수 있었음
   intro.wrap.classList.remove('gone', 'out', 'started');
   intro.hint.style.opacity = 1;
   intro.tap.style.opacity = '';
@@ -496,20 +497,13 @@ function showIntro() {
   refreshIntroText();
 }
 
-// Safari에서 주소창과 시계·배터리 줄까지 가리기. 제목을 눌러 시작할 때 들어가고 첫 화면으로 돌아오면 풂
+// Safari에서 주소창과 시계·배터리 줄까지 가리기. 제목을 눌러 시작할 때 들어가고, 첫 화면으로 돌아와도 그대로 둠(12/07 (2차), showIntro)
 function enterFullscreen() {
   const root = document.documentElement;
   if (document.fullscreenElement || document.webkitFullscreenElement) return;
   const request = root.requestFullscreen || root.webkitRequestFullscreen;
   if (!request) return;
   const result = request.call(root);
-  if (result && result.catch) result.catch(() => {});
-}
-
-function exitFullscreen() {
-  if (!document.fullscreenElement && !document.webkitFullscreenElement) return;
-  const exit = document.exitFullscreen || document.webkitExitFullscreen;
-  const result = exit.call(document);
   if (result && result.catch) result.catch(() => {});
 }
 
@@ -550,14 +544,13 @@ function stageIndex(stage) {
   return FLOW_STAGES.indexOf(stage); // INIT · NAMED = -1
 }
 
-// 파형 샘플 (u: 0~1). masterGain 뒤에서 잰 값이라 고른 볼륨으로 나눠 늘 비슷한 크기로.
+// 파형 샘플 (u: 0~1). masterGain 뒤에서 잰 값이라 재생 크기(programVolume)로 나눠 늘 비슷한 크기로.
 // 소리가 없거나 오디오 전이면 아주 옅게 숨쉬는 결
 function waveAt(u) {
   const idle = 0.015 * Math.sin(u * 60 + millis() / 300);
   if (!wave || !wave.length) return idle;
-  const gsx = window.GlobalState, mv = gsx.userEQProfile.masterVolume;
-  // 감상에서 '원래 소리' 쪽은 크기도 원본이라(12/07, part1_audio.js의 applyEQ) 그만큼만 나눔 → 달팽이 흔들림은 그대로
-  const vol = Math.max(0.1, gsx.currentStage === 'MUSIC' ? Math.pow(Math.max(1e-4, mv), typeof gsx.part1.eqMix === 'number' ? gsx.part1.eqMix : 1) : mv);
+  // ①에서만 고른 크기, ②~⑧은 고정, 감상은 '내 귀' ±4 dB (12/07 (2차), part1_audio.js의 programVolume) → 달팽이 흔들림은 그대로
+  const vol = Math.max(0.1, programVolume());
   return idle + constrain(wave[Math.min(wave.length - 1, Math.floor(u * wave.length))] / vol, -0.6, 0.6);
 }
 

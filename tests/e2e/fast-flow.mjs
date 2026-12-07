@@ -170,7 +170,7 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
     await drag(i === 2 ? 340 : -340, 0);
   }
   await stage('PART2_PITCH');
-  for (let i = 1; i <= 6; i++) {
+  for (let i = 1; i <= 5; i++) {
     await until(`GlobalState.part2.phase === 'answer' && GlobalState.part2.trial.index === ${i}`);
     if (i === 1) {
       if(lang==='en') {
@@ -187,7 +187,7 @@ export async function runFastFlow({ send, ev, shot, lang, view = { w: 1024, h: 7
   await until("MemeFX.activeKey() === 'reveal'");
   await sleep(180); await shot('fast-meme-reveal');
   await stage('RESULT');
-  await check('GlobalState.psychoProfile.raw.center.validN === 2 && GlobalState.psychoProfile.raw.octave.answers.length === 3 && GlobalState.psychoProfile.raw.f0.answers.length === 6', 'Wrong trial counts');
+  await check('GlobalState.psychoProfile.raw.center.validN === 2 && GlobalState.psychoProfile.raw.octave.answers.length === 3 && GlobalState.psychoProfile.raw.f0.answers.length === 5', 'Wrong trial counts');
   await check("!!window.EAR_RESULT && !!localStorage.getItem('svart.earProfile')", 'Result was not saved');
   await check("GlobalState.part1.resultPhase === 'tease' && !canHoldConfirm()", 'Result must start with the code tease and stay locked');
   await shot('fast-09-tease');

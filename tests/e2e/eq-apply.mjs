@@ -77,7 +77,9 @@ console.log('nodes', JSON.stringify(n));
 ok(n.low.type === 'lowshelf' && n.low.hz === 200 && Math.abs(n.low.db - PROFILE.lowDb) < 0.01, '② 저음 → lowshelf 200Hz', `${r1(n.low.db)} dB`);
 ok(n.high.type === 'highshelf' && n.high.hz === 4000 && Math.abs(n.high.db - PROFILE.highDb) < 0.01, '③ 고음 → highshelf 4kHz', `${r1(n.high.db)} dB`);
 ok(n.peak.type === 'peaking' && n.peak.hz === PROFILE.peakHz && Math.abs(n.peak.db - 3) < 0.01 && Math.abs(n.peak.q - 1) < 0.01, '④ 음역 → peaking', `${n.peak.hz} Hz +${r1(n.peak.db)} dB Q${n.peak.q}`);
-ok(Math.abs(n.masterDb - PROFILE.volDb) < 0.1, '① 볼륨 → masterGain', `${r1(n.masterDb)} dB`);
+// 12/07 (2차): 감상 '내 귀' = 고정 −20 dB + ① 선택을 ±4 dB로 줄인 만큼 (① −12 dB → −18.4 dB)
+const mineDb = -20 + Math.max(-1, Math.min(1, (PROFILE.volDb + 20) / 20)) * 4;
+ok(Math.abs(n.masterDb - mineDb) < 0.1, '① 볼륨 → masterGain (고정 −20 dB ± 최대 4 dB)', `${r1(n.masterDb)} dB (예상 ${r1(mineDb)})`);
 
 // 2) 실제 응답 = 계산식
 const FREQS = [50, 100, 200, 400, 1000, 2500, 4000, 8000, 16000];
@@ -91,6 +93,8 @@ ok(FREQS.every((f, i) => Math.abs(live[i] - calc[i]) < 0.15), '필터의 실제 
 const RANGES = [[40, 120], [8000, 14000]];
 const expectTilt = (await ev(`(() => { const p = GlobalState.userEQProfile; return getEQResponseDb(70, p, 1) - getEQResponseDb(10500, p, 1); })()`));
 const sound = [];
+// 원우리는 '원래 소리' = 정면, '내 귀' = ⑥ 방향 파일이라 방향 차이가 섞이지 않게 정면으로 둠 (12/07)
+await ev('setWonwooriDirection(0)');
 for (let i = 0; i < 6; i++) {
   await ev(`selectTourPlace(${i})`); await sleep(2500);
   // 녹음은 계속 변하므로 내 귀 / 원래 소리를 짧게 번갈아 여러 번 재서 평균함
@@ -103,7 +107,7 @@ for (let i = 0; i < 6; i++) {
   const key = await ev('tourPlace().key');
   const tilt = (on[0] - off[0]) - (on[1] - off[1]);
   sound.push({ track: key, lowChangeDb: r1(on[0] - off[0]), highChangeDb: r1(on[1] - off[1]), tiltDb: r1(tilt), expectedTiltDb: r1(expectTilt) });
-  ok(await ev('sampleSources[activeSourceKey].isPlaying()') && Math.abs(tilt - expectTilt) < 4, `소리 ${i + 1} (${key}): 저역↔고역 기울기가 EQ만큼 바뀜`, `${r1(tilt)} dB (예상 ${r1(expectTilt)})`);
+  ok(await ev('!!tourAudio && !tourAudio.ended') && Math.abs(tilt - expectTilt) < 4, `소리 ${i + 1} (${key}): 저역↔고역 기울기가 EQ만큼 바뀜`, `${r1(tilt)} dB (예상 ${r1(expectTilt)})`);
 }
 console.table(sound);
 
@@ -113,7 +117,7 @@ const half = await ev('__eq.nodes()');
 ok(Math.abs(half.low.db - PROFILE.lowDb / 2) < 0.01 && Math.abs(half.high.db - PROFILE.highDb / 2) < 0.01 && Math.abs(half.peak.db - 1.5) < 0.01, '슬라이더 가운데 = EQ 절반', JSON.stringify([half.low.db, half.peak.db, half.high.db]));
 await ev('setResultEqMix(0)'); await sleep(300);
 const zero = await ev('__eq.nodes()');
-ok(zero.low.db === 0 && zero.high.db === 0 && zero.peak.db === 0 && Math.abs(zero.masterDb - PROFILE.volDb) < 0.1, "슬라이더 '원래 소리' = EQ 0 (① 볼륨은 그대로)");
+ok(zero.low.db === 0 && zero.high.db === 0 && zero.peak.db === 0 && Math.abs(zero.masterDb + 20) < 0.1, "슬라이더 '원래 소리' = EQ 0, 크기는 고정 −20 dB (12/07 (2차))", `${r1(zero.masterDb)} dB`);
 await ev('setResultEqMix(1); setResultBypass(true)'); await sleep(300);
 const hold = await ev('__eq.nodes()');
 ok(hold.low.db === 0 && hold.high.db === 0 && hold.peak.db === 0, '빈 곳 누르는 동안 = EQ 0');
