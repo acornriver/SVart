@@ -16,7 +16,8 @@ window.MemeFX = (() => {
   const soundKeys = [...new Set(Object.values(cues).flatMap(cue => cue.sounds.map(([key]) => key)))];
 
   // 효과음별 추가 조절. 드럼롤은 effects 버스 −4 dB에 −3 dB를 더해 원래보다 −7 dB (12/07 (4차) 사용자 지시)
-  const SOUND_TRIM_DB = { roll: -3 };
+  // 껍질 착붙(④ 확정) 밈은 음량 최대에서 혼자 크게 튀어 shell −6 dB, gasp −5 dB를 더함 (12/07 (5차) 차민휘 님 QC. 두 소리는 이 밈에만 쓰임)
+  const SOUND_TRIM_DB = { roll: -3, shell: -6, gasp: -5 };
 
   function load() {
     if (loading) return loading;

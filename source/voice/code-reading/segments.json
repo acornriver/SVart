@@ -10,7 +10,9 @@
       "end": 0.510839,
       "trimStart": 0.0,
       "trimEnd": 0.304376,
-      "gainDb": -14.79
+      "gainDb": -14.69,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "ko",
@@ -21,7 +23,9 @@
       "end": 0.557279,
       "trimStart": 0.0,
       "trimEnd": 0.414127,
-      "gainDb": -16.73
+      "gainDb": -16.67,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "ko",
@@ -32,7 +36,9 @@
       "end": 0.510839,
       "trimStart": 0.0,
       "trimEnd": 0.359252,
-      "gainDb": -13.89
+      "gainDb": -13.79,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "ko",
@@ -153,7 +159,9 @@
       "end": 0.696599,
       "trimStart": 0.0,
       "trimEnd": 0.568776,
-      "gainDb": -9.49
+      "gainDb": -9.36,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "ko",
@@ -175,7 +183,9 @@
       "end": 0.510839,
       "trimStart": 0.0,
       "trimEnd": 0.339297,
-      "gainDb": -13.37
+      "gainDb": -13.36,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "ko",
@@ -277,18 +287,23 @@
       "end": 0.603719,
       "trimStart": 0.0,
       "trimEnd": 0.409138,
-      "gainDb": -12.51
+      "gainDb": -12.41,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",
       "id": "letter_a",
-      "source": "originals/en/ay.mp3",
-      "sourceSha256": "5d3da6fbdfb1cd1d658b466eaeb81b3e785838170ad46a7d84ba90c07f46ea74",
+      "source": "originals/ko/에이.mp3",
+      "sourceSha256": "e2b3b41220c7e81cc21ff6a45431ea603a776c6b395d73832dbfdb4a42e494f6",
       "start": 0,
-      "end": 0.603719,
-      "trimStart": 0.084739,
-      "trimEnd": 0.444059,
-      "gainDb": -14.47
+      "end": 0.557279,
+      "trimStart": 0.0,
+      "trimEnd": 0.414127,
+      "gainDb": -16.67,
+      "update": "2026-12-07: English A uses the Korean '에이' take (ay.mp3 sounded like 'eye', confusable with I; 차민휘 QC).",
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",
@@ -299,7 +314,9 @@
       "end": 0.557279,
       "trimStart": 0.0,
       "trimEnd": 0.309365,
-      "gainDb": -9.0
+      "gainDb": -8.96,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",
@@ -332,7 +349,9 @@
       "end": 0.603719,
       "trimStart": 0.0,
       "trimEnd": 0.488957,
-      "gainDb": -10.11
+      "gainDb": -10.04,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",
@@ -343,7 +362,9 @@
       "end": 0.557279,
       "trimStart": 0.0,
       "trimEnd": 0.339297,
-      "gainDb": -12.49
+      "gainDb": -12.46,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",
@@ -365,7 +386,9 @@
       "end": 0.650159,
       "trimStart": 0.0,
       "trimEnd": 0.414127,
-      "gainDb": -12.61
+      "gainDb": -12.59,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",
@@ -376,7 +399,9 @@
       "end": 0.557279,
       "trimStart": 0.0,
       "trimEnd": 0.32932,
-      "gainDb": -10.65
+      "gainDb": -10.25,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",
@@ -398,7 +423,9 @@
       "end": 0.650159,
       "trimStart": 0.0,
       "trimEnd": 0.454036,
-      "gainDb": -11.74
+      "gainDb": -11.56,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",
@@ -431,7 +458,9 @@
       "end": 0.255,
       "trimStart": 0.0,
       "trimEnd": 0.255011,
-      "gainDb": -16.79
+      "gainDb": -16.53,
+      "leadMs": 50,
+      "fadeInMs": 10
     },
     {
       "lang": "en",

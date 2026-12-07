@@ -58,12 +58,17 @@ def main():
             # tailMs: keep more of the natural decay (e.g. ko/digit_9 sounded clipped as the last word, 11/22)
             end = min(len(samples), active[-1] + frame + 1323 + int(unit.get('tailMs', 0) * 44.1)) / 44100
             fade = unit.get('fadeOutMs', 2) / 1000
+            # fadeInMs / leadMs (12/07 차민휘 님 QC): 원본이 첫소리부터 바로 시작하는(앞 무음 없는) 발음은 시작을 조금 더 부드럽게 열고
+            # 앞에 무음을 둠. 이어 읽을 때 앞 발음에 바짝 붙어 첫소리가 잘린 듯 들리던 것. 원본에서 이미 잘린 소리를 되살리지는 못함
+            fade_in = unit.get('fadeInMs', 2) / 1000
+            lead = unit.get('leadMs', 0)
+            pad = f',adelay={lead}' if lead else ''
             with tempfile.TemporaryDirectory() as temp:
                 wav = Path(temp) / 'unit.wav'
                 # Decode the preserved original again at the measured outer-silence trims.
                 run(['ffmpeg', '-v', 'error', '-y', '-ss', str(unit['start'] + start),
                      '-i', str(original), '-t', str(end - start), '-ac', '1', '-ar', '44100',
-                     '-af', f'afade=t=in:d=0.002,afade=t=out:st={max(0, end-start-fade)}:d={fade}', str(wav)])
+                     '-af', f'afade=t=in:d={fade_in},afade=t=out:st={max(0, end-start-fade)}:d={fade}{pad}', str(wav)])
                 loudness, peak = levels(wav)
                 gain = min(manifest['targetLufs'] - loudness, -3.2 - peak)
                 dest.parent.mkdir(parents=True, exist_ok=True)
