@@ -229,6 +229,22 @@ function ensureAudioRunning() {
 /**
  * 개인 EQ 체인 생성
  */
+// p5.Amplitude.getLevel()과 같은 뜻(입력 RMS)을 AnalyserNode에서 읽음. 화면에서 프레임마다 한 번 부름
+function liteAmplitude(fft) {
+  let buf = null;
+  return {
+    getLevel() {
+      const an = fft && fft.analyser;
+      if (!an || typeof an.getFloatTimeDomainData !== 'function') return 0;
+      if (!buf || buf.length !== an.fftSize) buf = new Float32Array(an.fftSize);
+      an.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      return Math.sqrt(sum / buf.length);
+    }
+  };
+}
+
 function setupAudioPipeline() {
   const profile = window.GlobalState.userEQProfile;
 
@@ -270,8 +286,9 @@ function setupAudioPipeline() {
 
   const fft = new p5.FFT(0.8, 512);
   fft.setInput(masterGain);
-  const amplitude = new p5.Amplitude();
-  amplitude.setInput(masterGain);
+  // 가벼운 모드: p5.Amplitude는 AudioWorklet이라 쓰지 않고, 이미 있는 FFT 분석기에서 같은 크기(RMS)를 읽음
+  const amplitude = window.SVART_LITE ? liteAmplitude(fft) : new p5.Amplitude();
+  if (!window.SVART_LITE) amplitude.setInput(masterGain);
 
   const nodes = window.GlobalState.audioNodes;
   nodes.fft = fft;

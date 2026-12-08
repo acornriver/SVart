@@ -121,7 +121,7 @@ const IntroSequence = (() => {
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.shadowColor = rgba(COL.accent, 0.8 * alpha);
-    ctx.shadowBlur = 12 * weight * view.k;
+    ctx.shadowBlur = window.SVART_LITE ? 0 : 12 * weight * view.k;
     ctx.strokeStyle = rgba(COL.accent, 0.38 * alpha);
     ctx.lineWidth = 8 * weight;
     path();

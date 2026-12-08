@@ -106,6 +106,13 @@ let waveFloat = null;
 // 파형은 실수(float)로 직접 읽음 (12/07). p5 FFT.waveform()은 8비트(1/255 단위)로 돌려주고 사파리에서는 float를 달라고 해도 8비트라,
 // −60 dBFS 안팎인 ⑥⑦⑧ 검사음은 한 칸보다 작아 계단 잡음만 남았음. 그걸 화면용으로 약 90배 키우니(part2VisualGain ÷ ① 볼륨)
 // ⑥에서 윤곽이 끊기고 Z자로 튀었고(사용자 제보 '선 감긴 뒤 달팽이 모양이 깨짐'), 조용할 때도 +0.004 치우침이 몸을 부풀렸음
+// 60fps 한 프레임 기준 따라가기 비율 a를 실제 프레임 간격에 맞춤. 가벼운 모드(30fps)에서도 움직임 속도가 같게.
+// 가벼운 모드가 아니면 a 그대로(예전과 똑같음)
+function ease60(a) {
+  if (!window.SVART_LITE) return a;
+  return 1 - Math.pow(1 - a, Math.min(deltaTime, 100) / (1000 / 60));
+}
+
 function readWave(fft) {
   const an = fft.analyser;
   if (!an || typeof an.getFloatTimeDomainData !== 'function') return fft.waveform();
@@ -800,14 +807,14 @@ function smoothAll(L) {
   const dx = tp.cx - cur.cx;
   cur.faceT = 1;
   cur.face = 1;
-  cur.move = lerp(cur.move || 0, constrain(Math.abs(dx) / (cur.R0 * 0.6), 0, 1), 0.2); // 기어가는 중이면 꿈틀
+  cur.move = lerp(cur.move || 0, constrain(Math.abs(dx) / (cur.R0 * 0.6), 0, 1), ease60(0.2)); // 기어가는 중이면 꿈틀
   ['groundY', 'R0', 'tailF', 'tailG', 'headF', 'headG', 'wobble', 'crawl', 'dim'].forEach((key) => {
     cur[key] = lerp(cur[key], tp[key], k);
   });
-  cur.cx = lerp(cur.cx, tp.cx, crawlStage ? 0.12 : k);
-  cur.press = lerp(cur.press, tp.press, 0.25);
-  cur.helix = lerp(cur.helix || 0, tp.helix, 0.05);
-  cur.twist = lerp(cur.twist || 0, tp.twist, 0.2); // 소리가 높아지는 동안 바짝 따라옴
+  cur.cx = lerp(cur.cx, tp.cx, crawlStage ? ease60(0.12) : k);
+  cur.press = lerp(cur.press, tp.press, ease60(0.25));
+  cur.helix = lerp(cur.helix || 0, tp.helix, ease60(0.05));
+  cur.twist = lerp(cur.twist || 0, tp.twist, ease60(0.2)); // 소리가 높아지는 동안 바짝 따라옴
   cur.pressAngle = tp.pressAngle;
   // 자리가 바뀌면 옮겨 가지 않고 새 자리에서 튀어나옴
   if (tp.shellKey !== cur.shellKey) {
@@ -816,7 +823,7 @@ function smoothAll(L) {
   }
   cur.shellV = ((cur.shellV || 0) + (tp.shellOn - cur.shellOn) * SHELL_POP.spring) * SHELL_POP.damp;
   cur.shellOn = Math.max(0, cur.shellOn + cur.shellV);
-  cur.shellX = lerp(cur.shellX, tp.shellX, 0.12);
+  cur.shellX = lerp(cur.shellX, tp.shellX, ease60(0.12));
 }
 
 // 보내기: 달팽이가 오른쪽에 열린 포탈로 기어가 빨려 들어감 (원우리 작가 지시 11/15). 청감타워에서 달팽이가 나오는 포탈과 같은 생김새
@@ -994,7 +1001,7 @@ function scopeStroke(ctx, tracePts, closed, weight = 1) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   ctx.shadowColor = rgba(snailGlow, 0.8);
-  ctx.shadowBlur = 12 * weight;
+  ctx.shadowBlur = window.SVART_LITE ? 0 : 12 * weight; // 가벼운 모드: 글로우 흐림 끔(넓은 반투명 선은 그대로)
   ctx.strokeStyle = rgba(snailGlow, 0.38 + 0.22 * pulse.kick);
   ctx.lineWidth = (8 + 7 * pulse.kick) * weight;
   draw();
@@ -1077,9 +1084,9 @@ function updateTone(stage) {
     for (let i = 0; i < wave.length; i += 4) sum += wave[i] * wave[i];
     level = Math.sqrt(sum / (wave.length / 4));
   }
-  tone.fast = lerp(tone.fast, level, 0.5);
-  tone.slow = lerp(tone.slow, level, 0.04);
-  tone.env = lerp(tone.env, level > TONE_PING.floor ? 1 : 0, 0.25);
+  tone.fast = lerp(tone.fast, level, ease60(0.5));
+  tone.slow = lerp(tone.slow, level, ease60(0.04));
+  tone.env = lerp(tone.env, level > TONE_PING.floor ? 1 : 0, ease60(0.25));
   const now = millis();
   tone.rings = tone.rings.filter((born) => now - born < TONE_PING.ringMs);
   if (on && tone.fast > TONE_PING.floor && tone.fast > tone.slow * 1.6 && now - tone.lastAt > TONE_PING.gapMs) {
@@ -1134,7 +1141,7 @@ function drawSnail() {
   const live = part2CenterLiveDeg();
   const target = centerColor(live !== null ? live : window.GlobalState.psychoProfile.centerDeg);
   const glow = target === COLORS.ink ? COLORS.accent : target;
-  const follow = live !== null ? 0.2 : 0.04;
+  const follow = ease60(live !== null ? 0.2 : 0.04);
   snailInk = snailInk.map((v, k) => lerp(v, target[k], follow));
   snailGlow = snailGlow.map((v, k) => lerp(v, glow[k], follow));
   const shape = bodyShape();
@@ -1230,7 +1237,7 @@ function drawSlime(ctx, shape) {
   slime.forEach((p) => {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
-    p.vx *= 0.995;
+    p.vx *= 1 - ease60(0.005);
     const k = 1 - (now - p.born) / p.life;
     ctx.fillStyle = rgba(snailInk, 0.8 * k);
     const r = p.size * (0.6 + 0.4 * k);
@@ -1284,15 +1291,15 @@ function antennaStalks(shape) {
     antLook.target = random(opts);
     antLook.next = time + random(3.5, 6.5);
   }
-  antLook.yaw = lerp(antLook.yaw, antLook.target, 0.012);
+  antLook.yaw = lerp(antLook.yaw, antLook.target, ease60(0.012));
   const yaw = antLook.yaw * ANTENNA.look;
   const tip = { x: shape.headTip.x - Math.abs(yaw) * R0 * 0.1, y: shape.headTip.y };
 
   const live = earLiveAntenna();
-  cur.antL = lerp(cur.antL || 1, live.L, 0.12);
-  cur.antR = lerp(cur.antR || 1, live.R, 0.12);
-  cur.wigL = lerp(cur.wigL || 0, live.wL, 0.12);
-  cur.wigR = lerp(cur.wigR || 0, live.wR, 0.12);
+  cur.antL = lerp(cur.antL || 1, live.L, ease60(0.12));
+  cur.antR = lerp(cur.antR || 1, live.R, ease60(0.12));
+  cur.wigL = lerp(cur.wigL || 0, live.wL, ease60(0.12));
+  cur.wigR = lerp(cur.wigR || 0, live.wR, ease60(0.12));
   const dom = stage === 'PART2_EAR' || isIntroStage(stage) ? null : { LEFT: 'L', RIGHT: 'R' }[window.GlobalState.psychoProfile.dominantEar];
   const cs = antennaCycle(time);
   const len0 = R0 * (0.66 + 0.25 * cur.headG * cur.headF);
@@ -1302,7 +1309,7 @@ function antennaStalks(shape) {
 
   return ['L', 'R'].map((side) => {
     const lat = side === 'R' ? 1 : -1;
-    antDom[side] = lerp(antDom[side], dom === side ? 1 : 0, 0.08);
+    antDom[side] = lerp(antDom[side], dom === side ? 1 : 0, ease60(0.08));
     const k = antDom[side];
     const liveK = side === 'L' ? cur.antL : cur.antR, wig = side === 'L' ? cur.wigL : cur.wigR;
     const lb = sculpt.lookB, lu = sculpt.lookU; // ②③ 만지는 곳을 쳐다봄 (12/02)
@@ -1531,7 +1538,7 @@ function drawAdjustFeedback() {
   ctx.save();
   ctx.strokeStyle = rgba(COLORS.accent, 0.9 * k);
   ctx.shadowColor = rgba(COLORS.accent, 0.8 * k);
-  ctx.shadowBlur = 14;
+  ctx.shadowBlur = window.SVART_LITE ? 0 : 14;
   ctx.lineWidth = 5;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -1561,7 +1568,7 @@ function updateSculpt(stage) {
   if (!dragging && sculpt.dragging && sculpt.ghost) sculpt.ghost.released = millis();
   sculpt.dragging = dragging;
 
-  sculpt.k = lerp(sculpt.k, on ? 1 : 0, 0.1);
+  sculpt.k = lerp(sculpt.k, on ? 1 : 0, ease60(0.1));
   const fft = gs.audioNodes.fft;
   if (on && fft) {
     fft.analyze();
@@ -1582,11 +1589,11 @@ function updateSculpt(stage) {
   }
   if (!on) { sculpt.stretch = 0; sculpt.stretchV = 0; }
   const look = on ? (dragging ? 1 : 0.55) : 0;
-  sculpt.lookB = lerp(sculpt.lookB, stage === 'PART1_LOW' ? look : 0, 0.07);
-  sculpt.lookU = lerp(sculpt.lookU, stage === 'PART1_HIGH' ? look : 0, 0.07);
+  sculpt.lookB = lerp(sculpt.lookB, stage === 'PART1_LOW' ? look : 0, ease60(0.07));
+  sculpt.lookU = lerp(sculpt.lookU, stage === 'PART1_HIGH' ? look : 0, ease60(0.07));
   const dir = gs.part1.lastDragDir || 0;
-  sculpt.up = lerp(sculpt.up, dragging && dir > 0 ? 1 : 0, 0.2);
-  sculpt.down = lerp(sculpt.down, dragging && dir < 0 ? 1 : 0, 0.2);
+  sculpt.up = lerp(sculpt.up, dragging && dir > 0 ? 1 : 0, ease60(0.2));
+  sculpt.down = lerp(sculpt.down, dragging && dir < 0 ? 1 : 0, ease60(0.2));
   sculpt.rings = sculpt.rings.filter((at) => millis() - at < SCULPT.ringMs);
 }
 

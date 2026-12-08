@@ -41,8 +41,8 @@ function setup() {
   const cnv = createCanvas(windowWidth, windowHeight);
   cnv.id('defaultCanvas0');
 
-  pixelDensity(Math.min(2, window.devicePixelRatio || 1));
-  frameRate(60);
+  pixelDensity(window.SVART_LITE ? 1 : Math.min(2, window.devicePixelRatio || 1)); // 가벼운 모드: 1배(그리는 점 1/4)
+  frameRate(window.SVART_LITE ? 30 : 60);
   setupIntro(submitName);
   setupResultAction();
   setupMusicSend();

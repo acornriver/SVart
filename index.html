@@ -195,13 +195,25 @@
   <!-- p5.js 1.9.4 및 p5.sound (CDN에 의존하지 않게 lib/에 둠) -->
   <script src="./lib/p5.min.js"></script>
   <script>
+    // 가벼운 모드(12/08, 아이패드 미니 5 클릭 잡음·느려짐 대책): 기본 켜짐, 주소에 ?lite=0 이면 예전 그대로.
+    // ① 소리 처리 버퍼를 크게(latencyHint 'playback') ② AudioWorklet을 쓰지 않음(사파리는 워클릿을 하나라도 올리면
+    // 모든 소리를 그 스레드에서 처리함) ③ 화면 해상도 1배·30fps·글로우 끔. 방식은 Claude가 정함
+    window.SVART_LITE = !/[?&]lite=0\b/.test(location.search);
+    if (window.SVART_LITE && window.AudioWorklet && AudioWorklet.prototype.addModule) {
+      AudioWorklet.prototype.addModule = function () { return Promise.resolve(); };
+    }
+  </script>
+  <script>
     // p5.sound에 든 Tone.js가 쓰지 않는 AudioContext를 하나 더 만듦(12/06 확인: 실시간 컨텍스트 2개).
     // 아이패드에서 소리 처리 스레드를 하나 더 쓰지 않게, p5.sound를 불러오는 동안 만들어지는 것을 모아 p5 것만 남기고 닫음
     (() => {
       const Native = window.AudioContext || window.webkitAudioContext;
       if (!Native) return;
       const made = window.__p5soundContexts = [];
-      function Collect(...args) { const ctx = new Native(...args); made.push(ctx); return ctx; }
+      function Collect(...args) {
+        if (window.SVART_LITE) args[0] = Object.assign({ latencyHint: 'playback' }, args[0] || {});
+        const ctx = new Native(...args); made.push(ctx); return ctx;
+      }
       Collect.prototype = Native.prototype;
       window.__nativeAudioContext = Native;
       window.AudioContext = Collect;
