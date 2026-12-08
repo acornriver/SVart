@@ -28,7 +28,7 @@ const COLORS = {
   mute: [128, 128, 124],
   line: [58, 58, 56],
   card: [10, 10, 10],
-  accent: [255, 59, 31]   // 신호 빨강
+  accent: [255, 0, 51]    // 신호 빨강 (12/08 작가 요청: 예전 #ff3b1f는 주황빛이라 Claude 색 같음 → 체리 #ff0033, 사용자 선택)
 };
 
 // 달팽이 선 색 (원우리 작가 지시 11/15): 무지개. 시작 색은 관람객마다 무작위, ⑥에서 돌린 만큼 색상환을 돎 (part2_audio.js의 snailHueDeg).
@@ -1768,6 +1768,55 @@ function drawVoiceSlider() {
   rect(glyph - 7, b.y - 3, 5, 6);
   triangle(glyph - 4, b.y, glyph + 4, b.y - 7, glyph + 4, b.y + 7);
 }
+// ① 쓸기 안내 손 (12/08, 시안 B): 검지 하나 편 손을 흰 선으로 그리고, 손끝이 yTop ↔ yBot을 2.6초에 한 번 오감.
+// 쓰는 동안 손끝에 빨간 점과 짧은 흰 자국, 끝에서 잠깐 멈춤. 손끝이 가까운 쪽 글자(큰 소리 / 작은 소리)가 더 밝음. 숫자는 Claude가 정함
+const SWIPE_HAND = { cycleMs: 2600, scale: 0.55, below: 140 * 0.55, trail: [] }; // below = 손끝에서 손 그림 아래 끝까지
+function drawSwipeHand(x, yTop, yBot) {
+  const p = (millis() % SWIPE_HAND.cycleMs) / SWIPE_HAND.cycleMs;
+  const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
+  let y, moving = true;
+  if (p < 0.08) { y = yBot; moving = false; }
+  else if (p < 0.46) y = yBot + (yTop - yBot) * ease((p - 0.08) / 0.38);
+  else if (p < 0.54) { y = yTop; moving = false; }
+  else if (p < 0.92) y = yTop + (yBot - yTop) * ease((p - 0.54) / 0.38);
+  else { y = yBot; moving = false; }
+  const tr = SWIPE_HAND.trail;
+  if (moving) { tr.push(y); if (tr.length > 10) tr.shift(); } else if (tr.length) tr.shift();
+  const ctx = drawingContext, s = SWIPE_HAND.scale;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.setLineDash([3, 7]); // 손끝이 오가는 길
+  ctx.strokeStyle = rgba(COLORS.ink, 0.16);
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x, yTop); ctx.lineTo(x, yBot); ctx.stroke();
+  ctx.setLineDash([]);
+  for (let i = 1; i < tr.length; i++) { // 쓸린 자국
+    ctx.strokeStyle = rgba(COLORS.ink, (i / tr.length) * 0.45);
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, tr[i - 1]); ctx.lineTo(x, tr[i]); ctx.stroke();
+  }
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.strokeStyle = rgba(COLORS.ink, 0.95);
+  ctx.lineWidth = 2.2 / s;
+  ctx.beginPath(); // 손끝(0,0)에서 아래로 손바닥: 편 검지, 접은 세 손가락 마디, 손바닥, 엄지
+  ctx.moveTo(-9, 62); ctx.lineTo(-9, 9); ctx.arc(0, 9, 9, Math.PI, 0); ctx.lineTo(9, 50);
+  ctx.bezierCurveTo(10, 42, 26, 40, 28, 52); ctx.bezierCurveTo(30, 46, 42, 46, 43, 58); ctx.bezierCurveTo(45, 52, 55, 54, 55, 66);
+  ctx.lineTo(55, 96); ctx.bezierCurveTo(55, 114, 46, 124, 34, 128); ctx.lineTo(34, 140);
+  ctx.moveTo(-9, 62); ctx.bezierCurveTo(-18, 56, -30, 60, -28, 72); ctx.bezierCurveTo(-24, 86, -16, 96, -14, 110);
+  ctx.bezierCurveTo(-12, 120, -6, 126, -4, 128); ctx.lineTo(-4, 140);
+  ctx.moveTo(-6, 0.5); ctx.lineTo(6, 0.5); // 손톱 끝
+  ctx.stroke();
+  ctx.restore();
+  noStroke(); // 손끝이 닿은 점
+  fill(...(moving ? COLORS.accent : COLORS.mute));
+  circle(x, y, 7);
+  const near = constrain((y - yTop) / (yBot - yTop), 0, 1); // 0 = 위(큰 소리), 1 = 아래(작은 소리)
+  label(t('axis.loud'), x + 46, yTop, { size: 22, weight: 700, c: COLORS.accent, a: 120 + 135 * (1 - near) });
+  label(t('axis.quiet'), x + 46, yBot, { size: 22, weight: 700, c: COLORS.accent, a: 120 + 135 * near });
+}
+
 /**
  * 조작 안내: 화살표와 아래쪽 안내 문구. Part 1은 누를 곳 위아래 화살표, Part 2는 껍질 옆 좌우 화살표와 바닥의 답 자리,
  * ④는 등 위 세 자리 표시
@@ -1782,14 +1831,18 @@ function drawGuides(L) {
 
   if (PART1_ADJUST[stage]) {
     if (!inputLocked() && stage === 'PART1_VOLUME') { // ①은 조절한 뒤에도 계속 보임 (12/03 원우리 작가 QC). ②③은 drawAdjustFeedback의 선 화살표 (12/02)
-      const ax = stage === 'PART1_LOW' ? cur.cx - R0 * 1.6 : stage === 'PART1_HIGH' ? cur.cx + R0 * 1.4 : cur.cx;
-      const top = cur.groundY - R0 * (stage === 'PART1_VOLUME' ? 1.9 : 1.5) - (stage === 'PART1_VOLUME' ? 56 : 0); // ①은 글자가 붙어 달팽이에 닿지 않게 조금 위로
-      label('↑', ax, top - 34 + bob, { family: FONT.mono, size: 64, c: COLORS.accent, a: arrowA, align: CENTER });
-      label('↓', ax, top + 34 - bob, { family: FONT.mono, size: 64, c: COLORS.accent, a: arrowA, align: CENTER });
-      if (stage === 'PART1_VOLUME') {
-        // ① 위 화살표 = 큰 소리, 아래 화살표 = 작은 소리 (원우리 작가 지시 11/12)
-        label(t('axis.loud'), ax + 36, top - 34 + bob, { size: 22, weight: 700, c: COLORS.accent, a: arrowA });
-        label(t('axis.quiet'), ax + 36, top + 34 - bob, { size: 22, weight: 700, c: COLORS.accent, a: arrowA });
+      // 12/08 작가 요청: 위아래 화살표를 보고 다들 두 손가락으로 오므렸다 폈다(핀치) 해서, 검지 하나 편 손이 위아래로 쓸어 보이는 그림으로 바꿈
+      // (시안 B, 사용자 선택. 이모지 금지라 선으로 그림). 위 = 큰 소리, 아래 = 작은 소리 글자는 그대로 (11/12)
+      // 손 그림(손끝 아래 약 77px)이 달팽이에 닿지 않게 실제 달팽이 윗선 위에 놓음. 달팽이가 커서(또는 자막이 길어서) 위에 자리가 없으면
+      // 달팽이 오른쪽 빈자리로 옮김 (Claude가 정함)
+      const pts = lastShape && lastShape.pts && lastShape.pts.length ? lastShape.pts : null;
+      const snailTop = pts ? Math.min(...pts.map(q => q.y)) : cur.groundY - R0 * 1.9;
+      const yBot = snailTop - SWIPE_HAND.below - 14;
+      if (yBot - 62 - 12 >= headerBottomY + 8) drawSwipeHand(cur.cx, yBot - 62, yBot);
+      else {
+        const right = pts ? Math.max(...pts.map(q => q.x)) : cur.cx + R0 * 1.4;
+        const top = Math.max(headerBottomY + 24, snailTop + 10);
+        drawSwipeHand(Math.min(width - 190, right + 90), top, top + 62);
       }
     }
     hints.push(guideText(canConfirmAdjust() ? ADJUST_VOICE[stage].confirm : ADJUST_VOICE[stage].intro));

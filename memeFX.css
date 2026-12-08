@@ -35,7 +35,7 @@
 /* 01: an oversized white word, a yellow impact word, a crooked red rubber stamp. */
 [data-cue=size] .meme-lead { left: 14%; top: 25%; transform: rotate(-9deg); }
 [data-cue=size] .meme-finish { right: 12%; top: 40%; color: var(--yellow); transform: rotate(5deg); }
-[data-cue=size] .meme-stamp { top: 59%; right: 13%; color: #ff3926; background: #fff; border: 5px double #ff3926; transform: rotate(-14deg); }
+[data-cue=size] .meme-stamp { top: 59%; right: 13%; color: #ff0033; background: #fff; border: 5px double #ff0033; transform: rotate(-14deg); }
 [data-cue=size] .meme-decoration { color: var(--yellow); }
 [data-cue=size][data-beat=setup] .meme-finish, [data-cue=size][data-beat=setup] .meme-stamp { visibility: hidden; }
 .on[data-cue=size] .meme-lead { animation: cut-in .12s steps(2,end) both; }
@@ -53,9 +53,9 @@
 /* 08: drum roll / freeze / smash cut / fanfare / applause. */
 [data-cue=reveal] .meme-lead { left: 14%; top: 25%; font-size: clamp(58px, 12vw, 120px); transform: rotate(-7deg); }
 [data-cue=reveal] .meme-finish { left: 5%; right: 5%; top: 42%; white-space: normal; font-size: clamp(66px, 15vw, 154px); color: var(--yellow); transform: rotate(-5deg); }
-[data-cue=reveal] .meme-stamp { left: 50%; top: 22%; transform: translateX(-50%) rotate(4deg); background: #ff3926; color: white; font-size: clamp(19px, 3.4vw, 36px); }
+[data-cue=reveal] .meme-stamp { left: 50%; top: 22%; transform: translateX(-50%) rotate(4deg); background: #ff0033; color: white; font-size: clamp(19px, 3.4vw, 36px); }
 [data-cue=reveal] .meme-detail { top: 72%; }
-[data-cue=reveal] .meme-mark:nth-child(1), [data-cue=reveal] .meme-mark:nth-child(2) { top: 31%; background: #ff3926; padding: .12em; color: white; border: 3px solid #111; font-size: clamp(35px, 7vw, 70px); }
+[data-cue=reveal] .meme-mark:nth-child(1), [data-cue=reveal] .meme-mark:nth-child(2) { top: 31%; background: #ff0033; padding: .12em; color: white; border: 3px solid #111; font-size: clamp(35px, 7vw, 70px); }
 [data-cue=reveal] .meme-decoration::before {
   content: ''; position: absolute; inset: -40%;
   background: repeating-conic-gradient(from 4deg at 50% 50%, transparent 0deg 13deg, #ffffff24 13.5deg 15deg, transparent 15.5deg 26deg);
