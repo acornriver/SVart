@@ -59,14 +59,19 @@
     const mem = () => (performance.memory ? ` · JS ${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB` : '');
     let lastSeenStage = '';
     setInterval(() => { const s = stage(); if (s !== lastSeenStage && (s === 'INIT' || s === 'MUSIC')) add(`단계 ${s}${mem()}`); lastSeenStage = s; }, 500);
-    // 12/08: 앱 오디오와 기기 출력의 샘플레이트. 다르면 '테이프 늘어진' 느린 재생·지직거림의 원인 (audioHealth.js)
+    // 12/08: 앱 오디오와 기기 출력의 샘플레이트. 다르면 '테이프 늘어진' 느린 재생·끊김의 원인 (audioHealth.js)
+    // 기기 값은 소리가 나는 중에 audioHealth가 잰 것만 보여 줌(여기서 따로 재면 오디오를 계속 새로 만들게 됨)
     let lastRates = '';
-    try { const r = sessionStorage.getItem('svart.lastReload'); if (r) add(`지난 자동 새로고침: ${r}`); } catch (e) { /* 저장 안 됨 */ }
+    try {
+      const r = sessionStorage.getItem('svart.lastReload'); if (r) add(`지난 자동 새로고침: ${r}`);
+      const m = sessionStorage.getItem('svart.lastMismatch'); if (m) add(`지난 어긋남: ${m}`);
+    } catch (e) { /* 저장 안 됨 */ }
+    if (window.AudioHealth) add(`앱 오디오 ${window.AudioHealth.appRate() || '?'}Hz로 만듦 (기억한 기기 값 ${window.AudioHealth.savedRate() || '없음'})`);
     setInterval(() => {
-      if (!window.AudioHealth) return;
-      const r = window.AudioHealth.rates();
-      const line = `오디오 ${r.app || '?'}Hz / 기기 ${r.device || '?'}Hz${r.app && r.device && r.app !== r.device ? ' ← 어긋남' : ''}`;
+      const r = window.AudioHealth && window.AudioHealth.lastRates();
+      if (!r) return;
+      const line = `오디오 ${r.app || '?'}Hz / 기기 ${r.device || '?'}Hz (${r.when})${r.app && r.device && r.app !== r.device ? ' ← 어긋남' : ' 맞음'}`;
       if (line !== lastRates) { lastRates = line; add(line); }
-    }, 5000);
+    }, 1000);
   });
 })();

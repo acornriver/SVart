@@ -210,9 +210,26 @@
       const Native = window.AudioContext || window.webkitAudioContext;
       if (!Native) return;
       const made = window.__p5soundContexts = [];
+      // 가벼운 모드: 샘플레이트도 정해서 만듦(12/08 작가님 ?diag=1 사진: 첫 화면에선 기기 44100인데 소리가 나기 시작하면 48000으로 바뀌어
+      // 페이지를 열 때 44100으로 만든 앱 오디오와 어긋남 → 느린 재생·끊김). 지난번 소리 낼 때 잰 기기 값(audioHealth.js가 기억),
+      // 없으면 48000. 주소 ?rate=44100 처럼 정할 수 있고 ?rate=0 이면 예전처럼 기기에 맡김. 방식은 Claude가 정함
+      function liteRate() {
+        const q = new URLSearchParams(location.search).get('rate');
+        if (q !== null) return +q >= 8000 && +q <= 192000 ? +q : 0;
+        try { const v = +localStorage.getItem('svart.outRate'); if (v >= 22050 && v <= 96000) return v; } catch (e) { /* 저장 안 됨 */ }
+        return 48000;
+      }
       function Collect(...args) {
-        if (window.SVART_LITE) args[0] = Object.assign({ latencyHint: 'playback' }, args[0] || {});
-        const ctx = new Native(...args); made.push(ctx); return ctx;
+        let ctx = null;
+        if (window.SVART_LITE) {
+          const rate = liteRate();
+          const opts = Object.assign({ latencyHint: 'playback' }, rate ? { sampleRate: rate } : {}, args[0] || {});
+          try { ctx = new Native(opts); } catch (e) { ctx = null; }
+          if (!ctx) ctx = new Native({ latencyHint: 'playback' }); // 그 샘플레이트를 못 만드는 기기면 기기에 맡김
+        } else {
+          ctx = new Native(...args);
+        }
+        made.push(ctx); return ctx;
       }
       Collect.prototype = Native.prototype;
       window.__nativeAudioContext = Native;
