@@ -1770,7 +1770,53 @@ function drawVoiceSlider() {
 }
 // ① 쓸기 안내 손 (12/08, 시안 B): 검지 하나 편 손을 흰 선으로 그리고, 손끝이 yTop ↔ yBot을 2.6초에 한 번 오감.
 // 쓰는 동안 손끝에 빨간 점과 짧은 흰 자국, 끝에서 잠깐 멈춤. 손끝이 가까운 쪽 글자(큰 소리 / 작은 소리)가 더 밝음. 숫자는 Claude가 정함
-const SWIPE_HAND = { cycleMs: 2600, scale: 0.55, below: 140 * 0.55, trail: [] }; // below = 손끝에서 손 그림 아래 끝까지
+const SWIPE_HAND = { cycleMs: 2600, scale: 0.55, below: 140 * 0.55, trail: [], waveAmp: 8, lines: null }; // below = 손끝에서 손 그림 아래 끝까지, waveAmp = 파형 1일 때 떨림(손 그림 단위)
+
+// 손 윤곽(손끝 = 0,0, 아래로 손바닥)을 점으로 한 번만 만들어 둠: 편 검지·접은 세 손가락 마디·손바닥, 엄지 쪽, 손톱 끝.
+// 점마다 법선(nx, ny)과 파형 자리(u, 0~1)를 붙여 drawSwipeHand가 그 방향으로 떨게 함
+function swipeHandLines() {
+  if (SWIPE_HAND.lines) return SWIPE_HAND.lines;
+  const strokes = [
+    [['M', -9, 62], ['L', -9, 9], ['A', 0, 9, 9, Math.PI, 2 * Math.PI], ['L', 9, 50],
+     ['C', 10, 42, 26, 40, 28, 52], ['C', 30, 46, 42, 46, 43, 58], ['C', 45, 52, 55, 54, 55, 66],
+     ['L', 55, 96], ['C', 55, 114, 46, 124, 34, 128], ['L', 34, 140]],
+    [['M', -9, 62], ['C', -18, 56, -30, 60, -28, 72], ['C', -24, 86, -16, 96, -14, 110],
+     ['C', -12, 120, -6, 126, -4, 128], ['L', -4, 140]],
+    [['M', -6, 0.5], ['L', 6, 0.5]],
+  ];
+  const step = 3; // 점 간격(손 그림 단위)
+  const lines = strokes.map(cmds => {
+    const pts = [];
+    let px = 0, py = 0;
+    for (const c of cmds) {
+      if (c[0] === 'M') { px = c[1]; py = c[2]; pts.push({ x: px, y: py }); continue; }
+      let f;
+      if (c[0] === 'L') { const [, x1, y1] = c, x0 = px, y0 = py; f = t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]; px = x1; py = y1; }
+      else if (c[0] === 'A') { const [, cx, cy, r, a0, a1] = c; f = t => [cx + r * Math.cos(a0 + (a1 - a0) * t), cy + r * Math.sin(a0 + (a1 - a0) * t)]; [px, py] = f(1); }
+      else { const [, x1, y1, x2, y2, x3, y3] = c, x0 = px, y0 = py;
+        f = t => { const m = 1 - t; return [m * m * m * x0 + 3 * m * m * t * x1 + 3 * m * t * t * x2 + t * t * t * x3, m * m * m * y0 + 3 * m * m * t * y1 + 3 * m * t * t * y2 + t * t * t * y3]; };
+        px = x3; py = y3; }
+      let len = 0, [lx, ly] = f(0);
+      for (let i = 1; i <= 20; i++) { const [qx, qy] = f(i / 20); len += Math.hypot(qx - lx, qy - ly); lx = qx; ly = qy; }
+      const n = Math.max(1, Math.ceil(len / step));
+      for (let i = 1; i <= n; i++) { const [qx, qy] = f(i / n); pts.push({ x: qx, y: qy }); }
+    }
+    return pts;
+  });
+  const total = lines.reduce((a, pts) => a + pts.length, 0);
+  let k = 0;
+  for (const pts of lines) {
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+      const dx = b.x - a.x, dy = b.y - a.y, h = Math.hypot(dx, dy) || 1;
+      pts[i].nx = -dy / h; pts[i].ny = dx / h;
+      pts[i].u = k / total; pts[i].k = k * 0.7;
+      k++;
+    }
+  }
+  SWIPE_HAND.lines = lines;
+  return lines;
+}
 function drawSwipeHand(x, yTop, yBot) {
   const p = (millis() % SWIPE_HAND.cycleMs) / SWIPE_HAND.cycleMs;
   const ease = (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
@@ -1796,18 +1842,27 @@ function drawSwipeHand(x, yTop, yBot) {
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x, tr[i - 1]); ctx.lineTo(x, tr[i]); ctx.stroke();
   }
-  ctx.translate(x, y);
-  ctx.scale(s, s);
+  // 12/08 (6차) 손 윤곽을 달팽이와 같은 오실로스코프 선으로: 지금 나는 소리 파형(waveAt)만큼 윤곽이 법선 방향으로 떨림 (시안 C, 사용자 선택)
+  const lines = swipeHandLines();
+  const ms = millis();
+  const drawLines = () => {
+    for (const pts of lines) {
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const q = pts[i];
+        const d = waveAt(q.u) * SWIPE_HAND.waveAmp + Math.sin(ms / 60 + q.k) * 0.9; // 손 그림 단위
+        const px = x + (q.x + q.nx * d) * s, py = y + (q.y + q.ny * d) * s;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+  };
+  ctx.strokeStyle = rgba(COLORS.accent, 0.25); // 옅은 빨간 잔광
+  ctx.lineWidth = 4;
+  drawLines();
   ctx.strokeStyle = rgba(COLORS.ink, 0.95);
-  ctx.lineWidth = 2.2 / s;
-  ctx.beginPath(); // 손끝(0,0)에서 아래로 손바닥: 편 검지, 접은 세 손가락 마디, 손바닥, 엄지
-  ctx.moveTo(-9, 62); ctx.lineTo(-9, 9); ctx.arc(0, 9, 9, Math.PI, 0); ctx.lineTo(9, 50);
-  ctx.bezierCurveTo(10, 42, 26, 40, 28, 52); ctx.bezierCurveTo(30, 46, 42, 46, 43, 58); ctx.bezierCurveTo(45, 52, 55, 54, 55, 66);
-  ctx.lineTo(55, 96); ctx.bezierCurveTo(55, 114, 46, 124, 34, 128); ctx.lineTo(34, 140);
-  ctx.moveTo(-9, 62); ctx.bezierCurveTo(-18, 56, -30, 60, -28, 72); ctx.bezierCurveTo(-24, 86, -16, 96, -14, 110);
-  ctx.bezierCurveTo(-12, 120, -6, 126, -4, 128); ctx.lineTo(-4, 140);
-  ctx.moveTo(-6, 0.5); ctx.lineTo(6, 0.5); // 손톱 끝
-  ctx.stroke();
+  ctx.lineWidth = 1.6;
+  drawLines();
   ctx.restore();
   noStroke(); // 손끝이 닿은 점
   fill(...(moving ? COLORS.accent : COLORS.mute));
