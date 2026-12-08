@@ -417,6 +417,7 @@ function setupIntro(onSubmit) {
 
   function startFlow() {
     if (intro.wrap.classList.contains('started')) return;
+    if (window.AudioHealth && window.AudioHealth.isReloading()) return; // 새로고침 직전의 누름은 받지 않음 (12/08)
     intro.hint.style.opacity = 0;
     intro.tap.style.opacity = 0;
     intro.wrap.classList.add('started');

@@ -514,6 +514,8 @@ function restartFlow() {
   if (typeof setWonwooriDirection === 'function') setWonwooriDirection(0); // 다음 관람객은 원우리 곡 정면부터 (소리를 끈 뒤에)
   gs.currentStage = 'INIT';
   applyVoiceGain();
+  // 관람객이 지나간 뒤에는 페이지를 새로 엶: 블루투스 재연결로 어긋난 오디오·쌓인 메모리를 매번 비움 (12/08, audioHealth.js)
+  if (gs.isAudioInitialized && window.AudioHealth) window.AudioHealth.afterVisitor();
 }
 
 /**
