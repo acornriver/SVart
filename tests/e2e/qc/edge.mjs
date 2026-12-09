@@ -116,7 +116,8 @@ if (mode === 'wonwoori') {
         await fixed('⑥');
         const p2 = await c.ev('[p2Out().gain.value, P2_FIXED_GAIN]'); note(Math.abs(p2[0] - p2[1]) < 1e-6, `⑥⑦⑧ Part 2 버스 = 고정 ${db(p2[1]).toFixed(1)} dB`);
         const v = await c.ev('voiceBus ? [voiceBus.gain.value, voiceGain()] : null');
-        note(v && Math.abs(db(v[0]) - db(v[1]) + 3) < 0.2, `안내 말소리 버스 = 효과음 기준보다 −3 dB (${v && (db(v[0]) - db(v[1])).toFixed(2)} dB)`);
+        const trim = await c.ev('GUIDE_VOICE_TRIM_DB');
+        note(v && Math.abs(db(v[0]) - db(v[1]) - trim) < 0.2, `안내 말소리 버스 = 효과음 기준보다 ${trim} dB (${v && (db(v[0]) - db(v[1])).toFixed(2)} dB)`);
       },
       PART2_PITCH: async () => { Math.random = () => side; }, // ⑧ 다섯 번 모두 같은 쪽으로 밂
       RESULT_START: async () => {

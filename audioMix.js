@@ -4,8 +4,8 @@
 window.AudioMix = (() => {
   const settings = Object.freeze({
     driveDb: 7, outputTrimDb: -1, // nominal +6 dB, leaving room after peak protection
-    // effectsDb 4 → 0: 밈·드럼롤·인트로 효과음 전체 −4 dB (12/07 (4차) 사용자 지시: 볼륨 최대에서 효과음이 찢어짐)
-    programDb: 0, voiceDb: 4, effectsDb: 0, part2Db: 4, melodyTrimDb: -6,
+    // effectsDb 4 → 0: 밈·드럼롤·인트로 효과음 전체 −4 dB (12/07 (4차) 사용자 지시: 볼륨 최대에서 효과음이 찢어짐), 0 → −2 (12/09 작가 요청)
+    programDb: 0, voiceDb: 4, effectsDb: -2, part2Db: 4, melodyTrimDb: -6,
     thresholdDb: -5, makeupCompensationDb: -2.85, kneeDb: 0, ratio: 20, attackSec: .001, releaseSec: .12
   });
   const gainAt = db => Math.pow(10, db / 20);

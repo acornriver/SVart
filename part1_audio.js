@@ -691,8 +691,8 @@ const TEST_FIXED_DB = -20;
 const MUSIC_VOLUME_SPREAD_DB = 6; // 12/07 (3차) 작가 요청 '조금만 더': 4 → 6 dB (사용자 선택)
 // 감상 '내 귀' 끝에서 개인 EQ를 1.5배로 (② ③ 최대 ±15 dB, ④ +4.5 dB). 검사 중 소리는 그대로 (12/07 (3차) 작가 요청, 사용자 선택)
 const MUSIC_EQ_SCALE = 1.5;
-// 감상 음악 전체(원래 소리·내 귀 모두)를 검사 고정 크기보다 +3 dB (12/07 사용자 지시)
-const MUSIC_LEVEL_DB = 3;
+// 감상 음악 전체(원래 소리·내 귀 모두)를 검사 고정 크기보다 +6 dB (12/07 사용자 지시 +3, 12/09 작가 요청으로 +3 더)
+const MUSIC_LEVEL_DB = 6;
 function musicVolumeOffsetDb(masterVolume = window.GlobalState.userEQProfile.masterVolume) {
   const c = PART1_ADJUST.PART1_VOLUME, mid = (c.min + c.max) / 2, half = (c.max - c.min) / 2;
   const db = 20 * Math.log10(Math.max(1e-4, masterVolume));
