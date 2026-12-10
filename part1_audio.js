@@ -183,7 +183,7 @@ async function measureSample(key, s) {
   // gainDb: 곡별로 기준보다 더 크게 (원우리 +4 dB, 12/02 작가 요청·사용자 선택). 꼭대기 한도는 그대로
   const place = typeof TOUR_PLACES !== 'undefined' && TOUR_PLACES.find((p) => p.key === key);
   const boost = place && place.gainDb ? dbToGain(place.gainDb) : 1;
-  sampleSpectra[key] = measureSpectrum(ch, s.buffer.sampleRate);
+  sampleSpectra[key] = await measureSpectrumAsync(ch, s.buffer.sampleRate);
   sampleLevels[key] = Math.min(LOUD_TARGET * boost / kRms, SAMPLE_PEAK_CEILING / peak);
 }
 

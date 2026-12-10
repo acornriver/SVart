@@ -111,6 +111,20 @@ function fftInPlace(re, im) {
   }
 }
 
+function spectrumFromPow(pow, sr) {
+  const N = SPECTRUM_FFT;
+  const binHz = sr / N, r = Math.pow(1000, 1 / (SPECTRUM_BANDS - 1));
+  const out = [];
+  for (let i = 0; i < SPECTRUM_BANDS; i++) {
+    const fc = spectrumBandFreq(i), lo = fc / Math.sqrt(r), hi = fc * Math.sqrt(r);
+    let p = 0, n = 0;
+    for (let k = Math.ceil(lo / binHz); k < hi / binHz && k < N / 2; k++) { p += pow[k]; n++; }
+    if (!n) p = pow[Math.min(N / 2 - 1, Math.max(1, Math.round(fc / binHz)))] * (hi - lo) / binHz;
+    out.push(p + 1e-12);
+  }
+  return out;
+}
+
 /**
  * 48칸 각 칸의 파워 (상대값). 길면 고르게 maxFrames개 창만 봄. 칸에 들어가는 빈이 없으면 가장 가까운 빈의 밀도로 채움
  */
@@ -129,16 +143,30 @@ function measureSpectrum(channels, sr, maxFrames = 48) {
     fftInPlace(re, im);
     for (let k = 1; k < N / 2; k++) pow[k] += re[k] * re[k] + im[k] * im[k];
   }
-  const binHz = sr / N, r = Math.pow(1000, 1 / (SPECTRUM_BANDS - 1));
-  const out = [];
-  for (let i = 0; i < SPECTRUM_BANDS; i++) {
-    const fc = spectrumBandFreq(i), lo = fc / Math.sqrt(r), hi = fc * Math.sqrt(r);
-    let p = 0, n = 0;
-    for (let k = Math.ceil(lo / binHz); k < hi / binHz && k < N / 2; k++) { p += pow[k]; n++; }
-    if (!n) p = pow[Math.min(N / 2 - 1, Math.max(1, Math.round(fc / binHz)))] * (hi - lo) / binHz;
-    out.push(p + 1e-12);
+  return spectrumFromPow(pow, sr);
+}
+
+/**
+ * measureSpectrum와 똑같은 계산을 sliceFrames창마다 나눠서 함. 녹음 6곡의 스펙트럼(각 48 × 8192 FFT)이
+ * ① 단계 중에 메인 스레드를 묶지 않도록 브라우저에 차례를 돌려줌
+ */
+async function measureSpectrumAsync(channels, sr, maxFrames = 48, sliceFrames = 4) {
+  const N = SPECTRUM_FFT, len = channels[0].length;
+  const frames = Math.max(1, Math.min(maxFrames, Math.floor(len / N)));
+  const hop = frames > 1 ? Math.floor((len - N) / (frames - 1)) : 0;
+  const pow = new Float64Array(N / 2);
+  const re = new Float64Array(N), im = new Float64Array(N);
+  for (let f = 0; f < frames; f++) {
+    re.fill(0); im.fill(0);
+    const o = f * hop;
+    channels.forEach((d) => {
+      for (let i = 0; i < N && o + i < len; i++) re[i] += d[o + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N));
+    });
+    fftInPlace(re, im);
+    for (let k = 1; k < N / 2; k++) pow[k] += re[k] * re[k] + im[k] * im[k];
+    if ((f + 1) % sliceFrames === 0 && f + 1 < frames) await new Promise((resolve) => setTimeout(resolve, 0));
   }
-  return out;
+  return spectrumFromPow(pow, sr);
 }
 
 function bufferChannels(buffer) {

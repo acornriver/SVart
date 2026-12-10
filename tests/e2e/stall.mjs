@@ -63,10 +63,13 @@ const hits = () => ev('beatHits.kick.length + ":" + beatHits.kick[beatHits.kick.
 console.log('beat running', await hits());
 await ev('getAudioContext().suspend()'); await sleep(2500);
 console.log('suspend → ', await ev('getAudioContext().state'), 'beat', await hits());
-await ev('clearInterval(beatTimer); beatTimer = null'); await sleep(2000);
-console.log('scheduler killed → timer back', await ev('beatTimer !== null'), 'beat', await hits());
+await ev('if (beatLoops) { window.__killedLoop = beatLoops.low; beatLoops.low.stop(); } else { clearInterval(beatTimer); beatTimer = null; }'); await sleep(2000);
+const beatRecovered = await ev('beatLoops ? (beatLoops.low !== window.__killedLoop) : (beatTimer !== null)');
+console.log('loop/scheduler killed → back', beatRecovered, 'beat', await hits());
+if (!beatRecovered) throw new Error('Beat loop did not recover after unexpected stop');
 await ev('stopBeat()'); await sleep(2000);
-console.log('beat stopped by accident → on', await ev('isBeatOn()'));
+console.log('beat stopped by accident → on', await ev('isBeatOn()'), 'loops', await ev('!!beatLoops || !!beatTimer'));
+if (!await ev('isBeatOn() && (!!beatLoops || !!beatTimer)')) throw new Error('Beat did not recover after stopBeat()');
 // 결과 화면
 await ev('goToStep(9)'); await expect('MUSIC'); await sleep(1500);
 console.log('tour', await ev('activeSourceKey'), 'video playing', await ev('!backdropVideos[backdropKey].paused'));
