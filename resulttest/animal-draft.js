@@ -1,7 +1,7 @@
 /* 결과 제목 새 초안 (11/21, Claude 초안 · 작가 검토용). 앱(copy.js)에는 아직 넣지 않았습니다.
  * 1) 동물 유형: 청감 코드에 담긴 값만으로 정해서, 나중에 청감타워·휴대폰에서도 같은 동물을 보여 줄 수 있습니다.
  * 2) 행동 한 줄: 검사하는 동안의 시간·조작량으로 정합니다. 코드에 없는 값이라 아이패드에서만 보입니다.
- * 근거에 충실하기보다 재미있고 조금 충격적인 쪽으로 썼습니다(사용자 요청). 동물 고르기는 위에서부터 먼저 맞는 것 하나. */
+ * 근거에 충실하기보다 재미있고 조금 충격적인 쪽으로 썼습니다(사용자 요청). 동물 고르기는 12/10부터 맞는 동물 중 청감 코드로 정해지는 하나. */
 /* 동물 유형 + 행동 한 줄 미리보기 (11/22 앱 반영). 앱과 같은 규칙을 그대로 불러옵니다:
  * 동물은 cloud/snailAnimal.js(청감 코드로 판정, 청감타워 휴대폰과 같음), 행동 한 줄은 copy.js의 BEHAVIOUR_LINES·getBehaviourLine
  * (아이패드 결과 화면에만 잠깐 보이고 저장·전송하지 않음). */
@@ -65,14 +65,14 @@ const AnimalDraft = (() => {
 
   function render() {
     const lang = window.GlobalState.lang, en = lang === 'en';
-    const a = AnimalDraft.animalFor(state), b = AnimalDraft.behaviourFor(beh), r = catalog.analyse(state, lang);
+    const a = AnimalDraft.animalFor(state), fits = window.SnailAnimal.candidates(catalog.analyse(state, 'ko').code), b = AnimalDraft.behaviourFor(beh), r = catalog.analyse(state, lang);
     if (a.id !== r.animal) throw new Error('미리보기와 앱의 동물이 다릅니다');
     const res = document.getElementById('result'); res.lang = lang;
     document.getElementById('code').textContent = r.code;
     document.getElementById('animal').textContent = en ? `You're ${/^[AEIOU]/i.test(a.en) ? 'an' : 'a'} ${a.en} Snail!` : `${a.ko} 달팽이예요!`;
     document.getElementById('animal-line').textContent = en ? a.lineEn : a.lineKo;
     document.getElementById('behaviour').textContent = en ? b.lineEn : b.lineKo;
-    document.getElementById('why').innerHTML = `<b>${esc(a.ko)}</b>: ${esc(a.rule)} · <b>${esc(b.ko)}</b>: ${esc(b.rule)}`;
+    document.getElementById('why').innerHTML = `맞는 동물 ${esc(fits.map(x => x.ko).join(', '))} 중 <b>${esc(a.ko)}</b>: ${esc(a.rule)} · <b>${esc(b.ko)}</b>: ${esc(b.rule)}`;
     document.getElementById('items').innerHTML = Object.entries(r.items).map(([k, v]) => `<li><span class="tag">${catalog.tags[k]}</span><span>${esc(v)}</span></li>`).join('');
     document.getElementById('old-title').textContent = r.title;
     Object.entries(formats).forEach(([key, f]) => {
@@ -96,7 +96,7 @@ const AnimalDraft = (() => {
   document.querySelector('.langs').addEventListener('click', e => { const btn = e.target.closest('button[data-lang]'); if (btn) { window.GlobalState.lang = btn.dataset.lang; render(); } });
 
   const dist = AnimalDraft.distribution();
-  document.getElementById('animal-table').innerHTML = `<thead><tr><th>순서 · 조건</th><th lang="ko">한국어</th><th lang="en">English</th></tr></thead><tbody>${
+  document.getElementById('animal-table').innerHTML = `<thead><tr><th>동물 · 조건</th><th lang="ko">한국어</th><th lang="en">English</th></tr></thead><tbody>${
     AnimalDraft.animals.map((a, i) => `<tr data-id="${a.id}"><td><span class="id">${i + 1}. ${esc(a.ko)} · ${esc(a.en)}</span>${esc(a.rule)}<small class="note">가정한 관람객 중 약 ${Math.round(dist[i].share * 100)}%</small><small class="current-label">현재 결과</small></td>
       <td data-label="한국어" lang="ko"><b>${esc(a.ko)} 달팽이예요!</b><br>${esc(a.lineKo)}</td><td data-label="English" lang="en"><b>You're ${/^[AEIOU]/i.test(a.en) ? 'an' : 'a'} ${esc(a.en)} Snail!</b><br>${esc(a.lineEn)}</td></tr>`).join('')}</tbody>`;
   document.getElementById('behaviour-table').innerHTML = `<thead><tr><th>순서 · 조건</th><th lang="ko">한국어</th><th lang="en">English</th></tr></thead><tbody>${

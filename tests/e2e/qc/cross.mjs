@@ -21,8 +21,10 @@ note(await tv.until('typeof feedStarted !== "undefined" && feedStarted', 30000),
 await sleep(4000);
 const before = await tv.ev('snails.filter(s => s.ear).length');
 
-// 3) SVart에서 달팽이를 밀어 보냄
-await app.drag(app.w * 0.25, 0, (await app.targets()).snail);
+// 3) SVart에서 보내기 버튼으로 보냄 (12/04부터 버튼으로만). 빠른 모드는 타워를 여는 사이 세 곡이 끝나 선택지가 떠 있을 수 있어 보이는 쪽을 누름
+for (let i = 0; i < 30 && await app.ev('tourState().sendAt === null'); i++) {
+  await app.ev("(musicChoice.hidden ? musicSend.querySelector('button') : musicChoice.querySelector('.send')).click()"); await sleep(300);
+}
 await app.until('towerCard && !towerCard.hidden', 20000);
 const id = await app.ev('GlobalState.tour.earId'), qr = await app.ev('towerCardUrl');
 // 빠른 모드에서는 QR 화면이 곧 첫 화면으로 돌아가므로 결과 화면의 동물은 지금 읽어 둠
@@ -45,7 +47,7 @@ const u = new URL(qr); const local = `http://localhost:8766/${u.search}&${EMU}`;
 await mob.go(local);
 const got = await mob.until(`!!own && own.earId === ${JSON.stringify(id)}`, 20000);
 await sleep(1000);
-const m = await mob.ev("({ code: own && own.code, hue: own && own.profile.hueDeg, status: document.getElementById('code-status').textContent, cards: gallery.size })");
+const m = await mob.ev("({ code: own && own.code, hue: own && own.profile.hueDeg, status: document.getElementById('code-status').textContent, cards: visibleEars.length })");
 note(got && m.code === code && Math.abs(m.hue - hue) < 0.01, `모바일이 DB에서 자기 결과를 불러옴: ${m.code}, 색 ${m.hue && m.hue.toFixed(1)}, "${m.status}"`);
 await mob.shot('mobile-own');
 // 동물 (11/22): 아이패드 결과 화면의 동물 = 휴대폰의 동물, 영어 관람객은 휴대폰도 영어
