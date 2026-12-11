@@ -62,7 +62,7 @@ const PART1_ADJUST = {
 };
 
 const RESULT_CODE_HOLD_MS = 2600; // 코드만 보여 주는 시간. 11/15에 "짜잔" 대사를 빼면서 그만큼 늘림 (Claude가 정함)
-const RESULT_READ_MS = 12000;     // 항목별 분석을 읽는 시간. 지나면 음악 안내가 나옴 (12/02 작가 요청으로 10 → 20초, 12/07 사용자 선택으로 12초)
+const RESULT_READ_MS = 5000;      // 항목별 분석을 읽는 시간. 지나면 음악 안내가 나옴 (12/02 작가 요청으로 10 → 20초, 12/07 사용자 선택으로 12초, 12/11 사용자 지시로 5초)
 const MIN_STEP_SECONDS = 1.5; // 단계 시작 직후 오확정 방지
 const SOURCE_WATCH_SECONDS = 1; // 이 간격으로 오디오가 살아 있는지 확인
 
